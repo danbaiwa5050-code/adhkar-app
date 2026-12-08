@@ -545,4 +545,314 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
   function locate() {
     if (!navigator.geolocation) { toast(T('Location is not available on this device', 'Wannan na\u2019urar ba ta da wurin ganowa')); return; }
     toast(T('Finding your location...', 'Ana neman wurinka...'));
-    navig
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      S.pr.city = 'custom'; S.pr.lat = Math.round(pos.coords.latitude * 10000) / 10000; S.pr.lng = Math.round(pos.coords.longitude * 10000) / 10000;
+      store.set('pr', S.pr); render(); toast(T('Location found', 'An samu wurinka'));
+      if (isNative() && remAny()) applyReminders(false);
+    }, function () { toast(T('Could not get your location. Allow location access and try again.', 'Ba a samu wurinka ba. Ba da izinin wuri ka sake gwadawa.')); }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 600000 });
+  }
+  function cityResults(q) {
+    var n = norm(q || ''); if (!n) return '';
+    var r = CITIES.filter(function (c) { return norm(cname(c)).indexOf(n) >= 0; }).slice(0, 8);
+    if (!r.length) return '<p class="sub">' + T('No city found. Use "Use my location" or choose Other place.', 'Ba a sami birni ba. Yi amfani da wurin da nake ko ka zaɓi wani wuri.') + '</p>';
+    return '<div class="rchips">' + r.map(function (c) { return '<button class="chip" data-act="pickcity" data-v="' + c[0] + '">' + cname(c) + '</button>'; }).join('') + '</div>';
+  }
+  function place() {
+    var P = S.pr;
+    if (P.city === 'custom') { var nr = nearest(P.lat, P.lng); return { name: nr ? T('your location, near ', 'wurinka, kusa da ') + nr : T('Your location', 'Wurin da kake'), lat: P.lat, lng: P.lng, tz: -new Date().getTimezoneOffset() / 60 }; }
+    var c = CITIES.filter(function (x) { return x[0] === P.city; })[0] || CITIES[0];
+    return { name: cname(c), lat: c[1], lng: c[2], tz: 1 };
+  }
+  function nextInfo(pl) {
+    var now = cityNow(pl.tz), P = S.pr, t = prayerTimes(pl.lat, pl.lng, pl.tz, now.y, now.m, now.d, P.method, P.hanafi), order = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    for (var i = 0; i < order.length; i++) { if (t[order[i]] > now.h) return { k: order[i], mins: Math.round((t[order[i]] - now.h) * 60), t: t, tt: t }; }
+    var tm = new Date(now.date.getTime() + 86400000), t2 = prayerTimes(pl.lat, pl.lng, pl.tz, tm.getUTCFullYear(), tm.getUTCMonth() + 1, tm.getUTCDate(), P.method, P.hanafi);
+    return { k: 'fajr', mins: Math.round((t2.fajr + 24 - now.h) * 60), t: t, tt: t2, tomorrow: true };
+  }
+  function pname(n) { return S.lang === 'ha' ? n[2] : S.lang === 'both' ? n[1] + ' · ' + n[2] : n[1]; }
+  function cdown(mins) { var h = Math.floor(mins / 60), m = mins % 60; return T('In ', 'Cikin ') + (h ? h + ' h ' : '') + m + ' min'; }
+  function nextChip() {
+    var pl = place(), nx = nextInfo(pl), np = PN.filter(function (n) { return n[0] === nx.k; })[0];
+    var tm = fmt(nx.tomorrow ? nx.tt.fajr : nx.t[nx.k]);
+    return '<span class="hn-l">' + T('Next prayer', 'Sallah mai zuwa') + ' · ' + pl.name.split(',')[0] + '</span><span class="hn-r"><b>' + pname(np) + '</b> ' + tm + '</span><span class="hn-c" id="hcount" data-k="' + nx.k + '">' + cdown(nx.mins) + '</span>';
+  }
+  function tick() {
+    if (S.view === 'prayer') {
+      var el = $('#pcount'); if (!el) return;
+      var nx = nextInfo(place());
+      if (el.getAttribute('data-k') !== nx.k) { render(); return; }
+      el.textContent = cdown(nx.mins);
+    } else if (S.view === 'home') { var c = $('#hchip'); if (c) c.innerHTML = nextChip(); }
+  }
+
+  /* ---------- pieces ---------- */
+  var ICON = {
+    duas: '<path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6z"/><path d="M12 6v14.5"/>',
+    prayer: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+    tasbih: '<circle cx="12" cy="12" r="8" stroke-width="3.6" stroke-dasharray="0.1 3.55"/><circle cx="12" cy="12" r="1.6"/>',
+    saved: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
+    rem: '<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>'
+  };
+  function top() {
+    var lg = [['en', 'English'], ['ha', 'Hausa'], ['both', 'Both']];
+    $('#top').innerHTML = '<div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="currentColor"/><rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)" fill="currentColor"/></svg><span class="bn"><b>Adhkar</b><small>English and Hausa</small></span></div>' +
+      '<div class="seg" role="group" aria-label="Meaning language">' + lg.map(function (l) { return '<button data-act="lang" data-v="' + l[0] + '" aria-pressed="' + (S.lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div>';
+  }
+  function nav() {
+    var items = [['home', 'duas', T('Duas', "Addu'o'i")], ['prayer', 'prayer', T('Prayer', 'Sallah')], ['tasbih', 'tasbih', T('Tasbih', 'Tasbihi')], ['rem', 'rem', T('Alerts', 'Tunatarwa')], ['saved', 'saved', T('Saved', 'Ajiye')]];
+    $('#nav').innerHTML = items.map(function (n) {
+      var cur = (S.view === n[0]) || (n[0] === 'home' && S.view === 'cat');
+      return '<button data-act="go" data-v="' + n[0] + '"' + (cur ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[n[1]] + '</svg>' + n[2] + '</button>';
+    }).join('');
+  }
+  function sizer() {
+    return '<div class="sizer"><span>' + T('Arabic text size', 'Girman rubutun Larabci') + '</span><div class="seg size" role="group" aria-label="Arabic text size"><button data-act="size" data-v="-1" aria-label="Smaller text">A−</button><button data-act="size" data-v="1" aria-label="Larger text">A+</button></div></div>';
+  }
+  function meanings(d) {
+    var h = '';
+    if (S.lang !== 'ha') h += '<p class="mean">' + (S.lang === 'both' ? '<span class="lab">EN</span>' : '') + d.en + '</p>';
+    if (S.lang !== 'en') h += '<p class="mean" lang="ha">' + (S.lang === 'both' ? '<span class="lab">HA</span>' : '') + d.ha + '</p>';
+    return h;
+  }
+  function duaCard(d) {
+    var fav = S.favs.indexOf(d.id) >= 0, c = S.counts[d.id] || 0, head = '';
+    if (d.when) {
+      var h = S.lang === 'ha' ? d.when.ha : S.lang === 'en' ? d.when.en : d.when.en + '<span lang="ha">' + d.when.ha + '</span>';
+      head = '<header class="dh"><h3>' + h + '</h3></header>';
+    }
+    return '<article class="dua" style="--c:' + col(d.ci || 0) + '">' + head + '<div class="dbody">' + (d.note ? '<p class="dnote">' + (S.lang === 'ha' ? d.note.ha : S.lang === 'en' ? d.note.en : d.note.en + '<br><span lang="ha">' + d.note.ha + '</span>') + '</p>' : '') + '<div class="arbox"><p class="ar' + (d.ar.length < 70 ? ' mid' : '') + '" lang="ar" dir="rtl">' + d.ar + '</p></div>' +
+      (d.tr ? '<p class="tr">' + d.tr + '</p>' : '') + meanings(d) +
+      '<div class="meta"><span>' + T('Source', 'Majiya') + ': ' + d.src + '</span>' + (d.rep > 1 ? '<span>' + T('Repeat', 'Maimaita') + ' ×' + d.rep + '</span>' : '') + (d.q ? '<span>' + T('Meaning in simple words, not a formal translation', "Ma'ana a taƙaice, ba cikakkiyar fassara ba") + '</span>' : '') + '</div></div>' +
+      '<div class="acts">' +
+      (d.rep > 1 ? '<button class="chip cnt' + (c >= d.rep ? ' done' : '') + '" data-act="cnt" data-id="' + d.id + '" aria-label="Count">' + c + ' / ' + d.rep + '</button>' : '') +
+      '<span class="spacer"></span>' +
+      '<button class="chip" data-act="copy" data-id="' + d.id + '">' + T('Copy', 'Kwafa') + '</button>' +
+      '<button class="chip" data-act="fav" data-id="' + d.id + '" aria-pressed="' + fav + '">' + (fav ? T('Saved', 'An ajiye') : T('Save', 'Ajiye')) + '</button>' +
+      '</div></article>';
+  }
+
+  /* ---------- today checklist ---------- */
+  function dayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function todayDone() {
+    var k = dayKey();
+    if (!S.today || S.today.d !== k || !Array.isArray(S.today.done)) S.today = { d: k, done: [false, false, false] };
+    return S.today.done;
+  }
+  function todayCard(h) {
+    var done = todayDone(), names = S.lang === 'ha' ? ['Safiya', 'Maraice', 'Kafin barci'] : ['Morning', 'Evening', 'Before sleep'];
+    var due = [true, h >= 15, h >= 20], count = done.filter(Boolean).length, hint = '', next = -1;
+    for (var i = 0; i < 3; i++) { if (due[i] && !done[i]) { next = i; break; } }
+    if (count === 3) hint = T('All done today. May Allah accept it.', 'An gama na yau. Allah Ya karɓa.');
+    else if (next >= 0) hint = S.lang === 'ha' ? 'Na gaba: zikirin ' + names[next].toLowerCase() : 'Next: ' + names[next].toLowerCase() + ' adhkar';
+    else hint = T('Nothing due yet.', 'Babu abin da lokacinsa ya yi tukuna.');
+    return '<section class="today" aria-label="' + T("Today's adhkar", 'Zikirin yau') + '"><div class="th"><b>' + T("Today's adhkar", 'Zikirin yau') + '</b><span>' + count + ' / 3</span></div><div class="tbar"><i style="width:' + Math.round(count / 3 * 100) + '%"></i></div><div class="tchips">' +
+      names.map(function (n, i) { return '<button class="chip tchip" data-act="tday" data-v="' + i + '" aria-pressed="' + done[i] + '">' + (done[i] ? '✓ ' : '') + n + '</button>'; }).join('') +
+      '</div><p class="thint">' + hint + '</p></section>';
+  }
+
+  /* ---------- views ---------- */
+  function searchBox() {
+    return '<label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="q" type="search" autocomplete="off" aria-label="' + T('Search duas', "Nemo addu'o'i") + '" placeholder="' + T('Search duas: sleep, travel, rain', "Nemo addu'a: barci, tafiya, ruwa") + '" value="' + esc(S.q) + '"></label>';
+  }
+  function catGrid() {
+    var h = new Date().getHours(), tag = h < 12 ? T('Morning now', 'Safiya yanzu') : h >= 15 ? T('Evening now', 'Maraice yanzu') : '';
+    return '<div class="grid">' + CATS.map(function (c, i) {
+      var name = S.lang === 'ha' ? c.ha : c.en, alt = S.lang === 'both' ? '<small lang="ha">' + c.ha + '</small>' : '', n = c.items.length;
+      return '<button class="ccard" data-act="cat" data-id="' + c.id + '" style="--c:' + col(i) + '">' + '<span class="cat-ar" lang="ar">' + c.ar + '</span><span class="cbot">' + (i === 0 && tag ? '<span class="now">' + tag + '</span>' : '') + '<b>' + name + '</b>' + alt + '<small>' + n + ' ' + (S.lang === 'ha' ? "addu'o'i" : (n === 1 ? 'dua' : 'duas')) + '</small></span></button>';
+    }).join('') + '</div>';
+  }
+  function resultsHtml() {
+    var q = norm(S.q || '').trim();
+    if (!q) return catGrid();
+    var toks = q.split(/\s+/);
+    var hits = Object.keys(D).filter(function (id) { var h = hay(D[id]); return toks.every(function (t) { return h.indexOf(t) >= 0; }); });
+    if (!hits.length) return '<div class="empty"><b>' + T('No duas found', "Ba a sami addu'a ba") + '</b>' + T('Try another word, like sleep, travel or rain.', 'Gwada wata kalma daban, kamar barci, tafiya ko ruwa.') + '</div>';
+    return '<div class="rcount">' + hits.length + ' ' + (S.lang === 'ha' ? 'sakamako' : hits.length === 1 ? 'result' : 'results') + '</div>' + sizer() + hits.slice(0, 30).map(function (id) { return duaCard(D[id]); }).join('');
+  }
+  function vHome() {
+    var now = new Date(), h = now.getHours(), dateStr = '';
+    var greet = h < 12 ? T('Good morning', 'Barka da safiya') : h >= 15 ? T('Good evening', 'Barka da yamma') : T('Good afternoon', 'Barka da rana');
+    try { dateStr = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) {}
+    return '<section class="hero"><p class="hello" lang="ar">السَّلَامُ عَلَيْكُمْ</p><h1>' + greet + '</h1><p class="hdate">' + dateStr + '</p><button class="hchip" id="hchip" data-act="go" data-v="prayer" aria-label="Open prayer times">' + nextChip() + '</button></section>' +
+      todayCard(h) + searchBox() + '<div id="results" class="col">' + resultsHtml() + '</div>' +
+      '<p class="note">' + T('Draft content. Every Arabic text, meaning and source should be reviewed by a knowledgeable person before this app is released.', "Wannan rubutu ne na gwaji. Ya kamata wani masani ya duba kowane rubutun Larabci, ma'ana da majiya kafin a fitar da manhajar.") + '</p>';
+  }
+  function vCat() {
+    var c = byId(S.cat);
+    return '<div class="chead" style="--c:' + col(c.i) + '"><button class="back" data-act="go" data-v="home">← ' + T('All duas', "Dukkan addu'o'i") + '</button><p class="arname" lang="ar">' + c.ar + '</p><h2>' + (S.lang === 'ha' ? c.ha : c.en) + '</h2>' + (S.lang === 'both' ? '<p class="chsub" lang="ha">' + c.ha + '</p>' : '') + '</div>' + sizer() +
+      c.items.map(function (id) { return duaCard(D[id]); }).join('');
+  }
+  function vSaved() {
+    var out = '<div><h2 class="pg">' + T('Saved duas', "Addu'o'in da aka ajiye") + '</h2></div>';
+    if (!S.favs.length) return out + '<div class="empty"><b>' + T('Nothing saved yet', 'Babu abin da aka ajiye tukuna') + '</b>' + T('Tap Save on any dua to keep it here.', "Danna Ajiye a kan kowace addu'a don ajiye ta nan.") + '</div>';
+    return out + sizer() + S.favs.filter(function (id) { return D[id]; }).map(function (id) { return duaCard(D[id]); }).join('');
+  }
+  var R = 2 * Math.PI * 88;
+  function vTasbih() {
+    var t = TAS[S.tas.i], tg = S.tas.target;
+    return '<div><h2 class="pg">' + T('Tasbih counter', "Ma'aunin tasbihi") + '</h2></div><div class="tas">' +
+      '<div class="phrases" role="group" aria-label="Phrase">' + TAS.map(function (p, i) { return '<button data-act="tpick" data-v="' + i + '" aria-pressed="' + (S.tas.i === i) + '">' + p.short + '</button>'; }).join('') + '</div>' +
+      '<p class="ar" lang="ar" dir="rtl">' + t.ar + '</p><p class="tr">' + t.tr + '</p>' + meanings(t) +
+      '<button class="ringbtn" id="ring" data-act="ttap" aria-label="Tap to count"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="88" fill="none" stroke-width="10"></circle><circle class="bar" id="bar" cx="100" cy="100" r="88" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + R.toFixed(1) + '" stroke-dashoffset="' + (R * (1 - S.tas.count / tg)).toFixed(1) + '"></circle></svg><span class="in"><span class="num" id="tnum">' + S.tas.count + '</span><span class="of">/ ' + tg + '</span></span></button>' +
+      '<div class="seg" role="group" aria-label="Target">' + [33, 99, 100].map(function (n) { return '<button data-act="ttarget" data-v="' + n + '" aria-pressed="' + (tg === n) + '">' + n + '</button>'; }).join('') + '</div>' +
+      '<p class="rounds" id="trounds">' + T('Rounds finished', 'Zagaye da aka gama') + ': ' + S.tas.rounds + '</p>' +
+      '<button class="chip" data-act="treset">' + T('Reset', 'Sake farawa') + '</button></div>';
+  }
+  function vPrayer() {
+    var pl = place(), P = S.pr, now = cityNow(pl.tz), t = prayerTimes(pl.lat, pl.lng, pl.tz, now.y, now.m, now.d, P.method, P.hanafi), nx = nextInfo(pl), q = qibla(pl.lat, pl.lng);
+    var np = PN.filter(function (n) { return n[0] === nx.k; })[0];
+    var copts = CITIES.map(function (c) { return '<option value="' + c[0] + '"' + (P.city === c[0] ? ' selected' : '') + '>' + cname(c) + '</option>'; }).join('') + '<option value="custom"' + (P.city === 'custom' ? ' selected' : '') + '>' + T('Other place (coordinates)', "Wani wuri (ma'aunin wuri)") + '</option>';
+    var mopts = Object.keys(METHODS).map(function (k) { return '<option value="' + k + '"' + (P.method === k ? ' selected' : '') + '>' + METHODS[k][0] + '</option>'; }).join('');
+    var out = '<div><h2 class="pg">' + T('Prayer times', 'Lokutan sallah') + '</h2><p class="sub">' + T('For ', 'Don ') + pl.name + '</p></div>';
+    out += '<div class="pnext"><div><div class="lbl">' + T('Next prayer', 'Sallah mai zuwa') + '</div><div class="pnm">' + pname(np) + '</div><div class="pt">' + fmt(nx.tomorrow ? nx.tt.fajr : t[nx.k]) + '</div><div class="cd" id="pcount" data-k="' + nx.k + '">' + cdown(nx.mins) + '</div></div><div class="arn" lang="ar">' + np[3] + '</div></div>';
+    out += '<div class="plist">' + PN.map(function (n) {
+      return '<div class="prow' + (n[0] === nx.k ? ' next' : '') + (n[0] === 'sunrise' ? ' minor' : '') + '"><span><b>' + pname(n) + '</b><small lang="ar">' + n[3] + '</small></span><span class="ptime">' + fmt(t[n[0]]) + '</span></div>';
+    }).join('') + '</div>';
+    out += '<div class="pgrid"><div class="full"><button class="chip locbtn" data-act="locate">&#128205; ' + T('Use my location', 'Yi amfani da wurin da nake') + '</button></div><label class="field full">' + T('Search city or town', 'Nemo birni ko gari') + '<input id="pq" type="search" autocomplete="off" placeholder="' + T('Type a name, e.g. Jega', 'Rubuta suna, misali Jega') + '"></label><div class="full" id="pres" aria-live="polite"></div><label class="field full">' + T('Or choose from list', 'Ko ka zaɓa daga jeri') + '<select id="pcity">' + copts + '</select></label>';
+    if (P.city === 'custom') out += '<label class="field">Latitude<input id="plat" type="number" step="any" inputmode="decimal" value="' + P.lat + '"></label><label class="field">Longitude<input id="plng" type="number" step="any" inputmode="decimal" value="' + P.lng + '"></label>';
+    out += '<label class="field">' + T('Method', 'Hanya') + '<select id="pmethod">' + mopts + '</select></label><label class="field">' + T('Asr time', "Lokacin La'asar") + '<select id="pasr"><option value="standard"' + (P.hanafi ? '' : ' selected') + '>' + T('Standard', 'Na yau da kullum') + '</option><option value="hanafi"' + (P.hanafi ? ' selected' : '') + '>Hanafi</option></select></label></div>';
+    out += '<div class="qibla"><svg viewBox="0 0 120 120" width="104" height="104" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" style="stroke:var(--line)" stroke-width="4"></circle><text x="60" y="19" text-anchor="middle" font-size="13" style="fill:var(--muted)">N</text><g transform="rotate(' + q.toFixed(1) + ' 60 60)"><path d="M60 24 L69 64 L60 58 L51 64 Z" style="fill:var(--gold-fill)"></path><circle cx="60" cy="60" r="4" style="fill:var(--brand)"></circle></g></svg><div><p>' + T('Qibla direction', 'Alƙiblar sallah') + '</p><p class="deg">' + Math.round(q) + '°</p><p class="sub">' + T('Clockwise from true north. Use a compass app to find it.', 'Daga arewa ta gaskiya, bisa agogo. Yi amfani da manhajar kampas.') + '</p></div></div>';
+    out += '<p class="note">' + T('Times are calculated from the sun and can differ by a few minutes from your local mosque. Follow your local masjid timetable when it differs.', "An ƙididdige lokutan ne daga rana, kuma suna iya bambanta da na masallacinku da 'yan mintuna. Bi jadawalin masallacinku idan ya bambanta.") + '</p>';
+    return out;
+  }
+  /* ---------- reminders (real notifications work in the Android app) ---------- */
+  var REM_DEF = { morning: { on: false, t: '05:45' }, evening: { on: false, t: '16:30' }, sleep: { on: false, t: '21:30' }, prayers: { fajr: false, dhuhr: false, asr: false, maghrib: false, isha: false } };
+  var PKEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+  function remNorm() { var r = S.rem; if (!r || !r.morning || !r.evening || !r.sleep || !r.prayers) S.rem = JSON.parse(JSON.stringify(REM_DEF)); }
+  function LN() { try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null; } catch (e) { return null; } }
+  function isNative() { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && LN()); } catch (e) { return false; } }
+  function remAny() { var r = S.rem; return r.morning.on || r.evening.on || r.sleep.on || PKEYS.some(function (k) { return r.prayers[k]; }); }
+  function sname(n) { return S.lang === 'ha' ? n[2] : n[1]; }
+  function dTitle(k) { return k === 'morning' ? T('Morning adhkar', 'Zikirin safiya') : k === 'evening' ? T('Evening adhkar', 'Zikirin maraice') : T('Adhkar before sleep', 'Zikirin kafin barci'); }
+  function dBody(k) { return k === 'morning' ? T('Time for your morning adhkar.', 'Lokaci ya yi na zikirin safiya.') : k === 'evening' ? T('Time for your evening adhkar.', 'Lokaci ya yi na zikirin maraice.') : T('Read your adhkar before you sleep.', 'Karanta zikirinka kafin ka yi barci.'); }
+  async function applyReminders(ask) {
+    var ln = LN(); if (!ln) return 'web';
+    var perm;
+    try { perm = ask ? await ln.requestPermissions() : await ln.checkPermissions(); } catch (e) { return 'error'; }
+    if (!perm || perm.display !== 'granted') return 'denied';
+    try {
+      var pend = await ln.getPending();
+      if (pend && pend.notifications && pend.notifications.length) await ln.cancel({ notifications: pend.notifications.map(function (n) { return { id: n.id }; }) });
+      var list = [], r = S.rem, now = Date.now();
+      [['morning', 101], ['evening', 102], ['sleep', 103]].forEach(function (x) {
+        var d = r[x[0]]; if (!d.on) return;
+        var hm = d.t.split(':');
+        list.push({ id: x[1], title: dTitle(x[0]), body: dBody(x[0]), schedule: { on: { hour: Number(hm[0]), minute: Number(hm[1]) }, repeats: true, allowWhileIdle: true } });
+      });
+      if (PKEYS.some(function (k) { return r.prayers[k]; })) {
+        var pl = place();
+        for (var day = 0; day < 14; day++) {
+          var dt = new Date(now + pl.tz * 3600000 + day * 86400000);
+          var y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, dd = dt.getUTCDate();
+          var t = prayerTimes(pl.lat, pl.lng, pl.tz, y, m, dd, S.pr.method, S.pr.hanafi);
+          PKEYS.forEach(function (k, i) {
+            if (!r.prayers[k]) return;
+            var h = t[k]; if (isNaN(h)) return;
+            var at = Date.UTC(y, m - 1, dd) + (h - pl.tz) * 3600000;
+            if (at <= now + 30000) return;
+            var np = PN.filter(function (n) { return n[0] === k; })[0];
+            list.push({ id: 1000 + day * 10 + i, title: sname(np), body: T('It is time for the prayer', 'Lokacin sallah ya yi') + ' · ' + pl.name.split(',')[0], schedule: { at: new Date(at), allowWhileIdle: true } });
+          });
+        }
+      }
+      if (list.length) await ln.schedule({ notifications: list });
+      return 'ok';
+    } catch (e) { return 'error'; }
+  }
+  function remMsg(r) { return r === 'web' ? T('Saved. Reminders ring in the Android app.', 'An ajiye. Tunatarwa na aiki a manhajar Android.') : r === 'denied' ? T('Allow notifications in your phone settings to get reminders.', 'Ka ba da izinin sanarwa a saitin wayarka don samun tunatarwa.') : r === 'error' ? T('Could not set the reminders. Try again.', 'Ba a iya saita tunatarwa ba. Sake gwadawa.') : T('Reminders are set.', 'An saita tunatarwa.'); }
+  async function remChanged() { store.set('rem', S.rem); var res = await applyReminders(true); toast(remMsg(res)); }
+  function vRem() {
+    var r = S.rem, native = isNative();
+    var rows = [['morning', T('Morning adhkar', 'Zikirin safiya')], ['evening', T('Evening adhkar', 'Zikirin maraice')], ['sleep', T('Before sleep', 'Kafin barci')]];
+    var out = '<div><h2 class="pg">' + T('Reminders', 'Tunatarwa') + '</h2><p class="sub">' + T('Get a notification at the time you choose.', 'Samu sanarwa a lokacin da ka zaɓa.') + '</p></div>';
+    out += '<p class="note">' + (native ? T('Reminders ring even when the app is closed.', 'Tunatarwa na yin ƙara ko da manhajar a rufe take.') : T('This web preview only saves your choices. Install the Android app to get real notifications.', 'Wannan samfurin yanar gizo yana ajiye zaɓinka ne kawai. Ka sanya manhajar Android don samun sanarwa ta gaske.')) + '</p>';
+    out += rows.map(function (x) {
+      var d = r[x[0]];
+      return '<div class="rrow"><div><b>' + x[1] + '</b><label class="rtime"><span>' + T('Time', 'Lokaci') + '</span><input id="rt-' + x[0] + '" type="time" value="' + d.t + '"></label></div><button class="sw" data-act="rtoggle" data-v="' + x[0] + '" role="switch" aria-checked="' + d.on + '" aria-label="' + x[1] + '"></button></div>';
+    }).join('');
+    out += '<div class="rcard"><b>' + T('Prayer time alerts', 'Sanarwar lokutan sallah') + '</b><p class="sub">' + T('For ', 'Don ') + place().name + '. ' + T('Change the city in the Prayer tab.', 'Canza birni a shafin Sallah.') + '</p><div class="rchips">' +
+      PN.filter(function (n) { return n[0] !== 'sunrise'; }).map(function (n) { return '<button class="chip" data-act="rptoggle" data-v="' + n[0] + '" aria-pressed="' + r.prayers[n[0]] + '">' + sname(n) + '</button>'; }).join('') + '</div></div>';
+    return out;
+  }
+  function render() {
+    top(); nav();
+    $('#main').innerHTML = S.view === 'home' ? vHome() : S.view === 'cat' ? vCat() : S.view === 'saved' ? vSaved() : S.view === 'prayer' ? vPrayer() : S.view === 'rem' ? vRem() : vTasbih();
+    clearInterval(S.timer);
+    if (S.view === 'prayer' || S.view === 'home') S.timer = setInterval(tick, 30000);
+  }
+
+  /* ---------- actions ---------- */
+  function tapTasbih() {
+    var s = S.tas; s.count++; vib(12);
+    var ring = $('#ring');
+    $('#tnum').textContent = s.count;
+    $('#bar').setAttribute('stroke-dashoffset', (R * (1 - Math.min(s.count, s.target) / s.target)).toFixed(1));
+    if (s.count >= s.target) {
+      s.rounds++; vib([80, 60, 120]); ring.classList.add('full');
+      $('#trounds').textContent = T('Rounds finished', 'Zagaye da aka gama') + ': ' + s.rounds;
+      setTimeout(function () { s.count = 0; store.set('tas', s); if (S.view === 'tasbih') { $('#tnum').textContent = 0; $('#bar').setAttribute('stroke-dashoffset', R.toFixed(1)); ring.classList.remove('full'); } }, 700);
+    }
+    store.set('tas', s);
+  }
+  function copyDua(id) {
+    var d = D[id], txt = d.ar + '\n' + (d.tr || '') + '\n' + d.en + '\n' + d.ha;
+    try { navigator.clipboard.writeText(txt).then(function () { toast(T('Copied', 'An kwafa')); }, function () { toast(T('Copy is not available here', 'Ba a iya kwafawa a nan')); }); }
+    catch (e) { toast(T('Copy is not available here', 'Ba a iya kwafawa a nan')); }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var a = b.getAttribute('data-act'), v = b.getAttribute('data-v'), id = b.getAttribute('data-id');
+    if (a === 'lang') { S.lang = v; store.set('lang', v); render(); }
+    else if (a === 'size') { S.size = Math.max(0, Math.min(2, S.size + Number(v))); store.set('size', S.size); applySize(); }
+    else if (a === 'go') { S.view = v; S.q = ''; window.scrollTo(0, 0); render(); }
+    else if (a === 'cat') { S.view = 'cat'; S.cat = id; S.q = ''; window.scrollTo(0, 0); render(); }
+    else if (a === 'fav') {
+      var i = S.favs.indexOf(id); if (i >= 0) S.favs.splice(i, 1); else S.favs.push(id);
+      store.set('favs', S.favs);
+      if (S.view === 'saved') render(); else { var on = S.favs.indexOf(id) >= 0; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? T('Saved', 'An ajiye') : T('Save', 'Ajiye'); }
+    }
+    else if (a === 'copy') copyDua(id);
+    else if (a === 'cnt') {
+      var d = D[id], c = (S.counts[id] || 0) + 1; vib(10);
+      if (c > d.rep) c = 1;
+      S.counts[id] = c; b.textContent = c + ' / ' + d.rep; b.classList.toggle('done', c >= d.rep);
+      if (c === d.rep) vib([60, 40, 100]);
+    }
+    else if (a === 'tday') { var dn = todayDone(); dn[Number(v)] = !dn[Number(v)]; store.set('today', S.today); vib(10); render(); }
+    else if (a === 'locate') locate();
+    else if (a === 'pickcity') { S.pr.city = v; store.set('pr', S.pr); render(); window.scrollTo(0, 0); if (isNative() && remAny()) applyReminders(false); }
+    else if (a === 'rtoggle') { S.rem[v].on = !S.rem[v].on; b.setAttribute('aria-checked', String(S.rem[v].on)); remChanged(); }
+    else if (a === 'rptoggle') { S.rem.prayers[v] = !S.rem.prayers[v]; b.setAttribute('aria-pressed', String(S.rem.prayers[v])); remChanged(); }
+    else if (a === 'tpick') { S.tas.i = Number(v); S.tas.count = 0; store.set('tas', S.tas); render(); }
+    else if (a === 'ttarget') { S.tas.target = Number(v); S.tas.count = 0; store.set('tas', S.tas); render(); }
+    else if (a === 'ttap') tapTasbih();
+    else if (a === 'treset') { S.tas.count = 0; S.tas.rounds = 0; store.set('tas', S.tas); render(); }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'pq') { var pr = $('#pres'); if (pr) pr.innerHTML = cityResults(e.target.value); return; }
+    if (e.target.id !== 'q') return;
+    S.q = e.target.value; var r = $('#results'); if (r) r.innerHTML = resultsHtml();
+  });
+  document.addEventListener('change', function (e) {
+    var id = e.target.id, v = e.target.value;
+    if (id.indexOf('rt-') === 0) { var rk = id.slice(3); if (S.rem[rk] && /^\d\d:\d\d$/.test(v)) { S.rem[rk].t = v; remChanged(); } return; }
+    if (id === 'pcity') { if (v === 'custom') { var pl = place(); S.pr.lat = pl.lat; S.pr.lng = pl.lng; } S.pr.city = v; }
+    else if (id === 'pmethod') S.pr.method = v;
+    else if (id === 'pasr') S.pr.hanafi = v === 'hanafi';
+    else if (id === 'plat' || id === 'plng') {
+      var n = parseFloat(v); if (isNaN(n)) return;
+      if (id === 'plat') S.pr.lat = Math.max(-66, Math.min(66, n)); else S.pr.lng = Math.max(-180, Math.min(180, n));
+    } else return;
+    store.set('pr', S.pr); render();
+    if (isNative() && remAny()) applyReminders(false);
+  });
+  if (!S.pr || typeof S.pr.lat !== 'number') S.pr = { city: 'Kano', method: 'mwl', hanafi: false, lat: 12.0022, lng: 8.592 };
+  if (!S.tas || typeof S.tas.target !== 'number') S.tas = { i: 0, target: 33, count: 0, rounds: 0 };
+  remNorm();
+  applySize(); render();
+  if (isNative() && remAny()) applyReminders(false);
+})();
+</script>
+
+</body>
+</html>
