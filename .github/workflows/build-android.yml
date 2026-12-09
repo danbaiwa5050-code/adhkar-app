@@ -18,6 +18,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm install
+      - name: Extra plugins (location and widget data)
+        run: npm install @capacitor/geolocation@^7.0.0 @capacitor/preferences@^7.0.0
       - name: Web files
         run: |
           mkdir -p www
@@ -27,11 +29,299 @@ jobs:
         continue-on-error: true
       - run: npx cap add android
       - run: npx cap sync android
-      - name: App permissions
+      - name: Home screen widget files
+        run: |
+          pkg=android/app/src/main/java/com/amadu/adhkar
+          res=android/app/src/main/res
+          mkdir -p $pkg $res/layout $res/xml $res/drawable
+          cat > $pkg/AdhkarWidget.java <<'EOF'
+          package com.amadu.adhkar;
+
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.view.View;
+          import android.widget.RemoteViews;
+
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          import java.text.SimpleDateFormat;
+          import java.util.Date;
+          import java.util.Locale;
+
+          public class AdhkarWidget extends AppWidgetProvider {
+              private static final String TICK = "com.amadu.adhkar.WIDGET_TICK";
+
+              @Override
+              public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+                  for (int id : ids) {
+                      manager.updateAppWidget(id, build(context));
+                  }
+                  schedule(context);
+              }
+
+              @Override
+              public void onEnabled(Context context) {
+                  super.onEnabled(context);
+                  schedule(context);
+              }
+
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  super.onReceive(context, intent);
+                  if (intent != null && TICK.equals(intent.getAction())) {
+                      AppWidgetManager manager = AppWidgetManager.getInstance(context);
+                      int[] ids = manager.getAppWidgetIds(new ComponentName(context, AdhkarWidget.class));
+                      for (int id : ids) {
+                          manager.updateAppWidget(id, build(context));
+                      }
+                      schedule(context);
+                  }
+              }
+
+              private static JSONObject load(Context context) {
+                  try {
+                      SharedPreferences sp = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
+                      String raw = sp.getString("widget", null);
+                      if (raw == null) return null;
+                      return new JSONObject(raw);
+                  } catch (Exception e) {
+                      return null;
+                  }
+              }
+
+              private static long nextPrayerTime(JSONObject j, long now) {
+                  try {
+                      JSONArray times = j.getJSONArray("times");
+                      for (int i = 0; i < times.length(); i++) {
+                          long t = times.getJSONObject(i).getLong("t");
+                          if (t > now) return t;
+                      }
+                  } catch (Exception e) {
+                      // ignore
+                  }
+                  return -1;
+              }
+
+              private static void schedule(Context context) {
+                  try {
+                      long now = System.currentTimeMillis();
+                      long at = now + 10L * 60L * 1000L;
+                      JSONObject j = load(context);
+                      if (j != null) {
+                          long t = nextPrayerTime(j, now);
+                          if (t > 0 && t + 2000L < at) at = t + 2000L;
+                      }
+                      Intent i = new Intent(context, AdhkarWidget.class);
+                      i.setAction(TICK);
+                      PendingIntent pi = PendingIntent.getBroadcast(context, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                      if (am != null) am.setAndAllowWhileIdle(AlarmManager.RTC, at, pi);
+                  } catch (Exception e) {
+                      // ignore
+                  }
+              }
+
+              private static RemoteViews build(Context context) {
+                  RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.adhkar_widget);
+                  try {
+                      Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+                      if (launch != null) {
+                          PendingIntent open = PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                          v.setOnClickPendingIntent(R.id.w_root, open);
+                      }
+                  } catch (Exception e) {
+                      // ignore
+                  }
+                  JSONObject j = load(context);
+                  if (j == null) {
+                      v.setTextViewText(R.id.w_city, "Adhkar");
+                      v.setTextViewText(R.id.w_name, "Open the app once");
+                      v.setTextViewText(R.id.w_time, "");
+                      v.setTextViewText(R.id.w_left, "");
+                      v.setTextViewText(R.id.w_date, "");
+                      v.setViewVisibility(R.id.w_dua_box, View.GONE);
+                      return v;
+                  }
+                  try {
+                      long now = System.currentTimeMillis();
+                      v.setTextViewText(R.id.w_city, "Adhkar · " + j.optString("city", ""));
+                      JSONArray times = j.getJSONArray("times");
+                      JSONObject next = null;
+                      for (int i = 0; i < times.length(); i++) {
+                          JSONObject o = times.getJSONObject(i);
+                          if (o.getLong("t") > now) {
+                              next = o;
+                              break;
+                          }
+                      }
+                      if (next != null) {
+                          long t = next.getLong("t");
+                          SimpleDateFormat f = new SimpleDateFormat("h:mm a", Locale.US);
+                          long mins = (t - now) / 60000L;
+                          long h = mins / 60L;
+                          long m = mins % 60L;
+                          String left = j.optString("inw", "in") + " " + (h > 0 ? h + " " + j.optString("hw", "h") + " " : "") + m + " " + j.optString("mw", "min");
+                          v.setTextViewText(R.id.w_name, next.optString("n", ""));
+                          v.setTextViewText(R.id.w_time, f.format(new Date(t)));
+                          v.setTextViewText(R.id.w_left, j.optString("next", "Next prayer") + " · " + left);
+                      } else {
+                          v.setTextViewText(R.id.w_name, "Open the app");
+                          v.setTextViewText(R.id.w_time, "");
+                          v.setTextViewText(R.id.w_left, "");
+                      }
+                      JSONArray days = j.getJSONArray("days");
+                      JSONObject day = null;
+                      for (int i = 0; i < days.length(); i++) {
+                          JSONObject d = days.getJSONObject(i);
+                          if (d.getLong("s") <= now) day = d;
+                      }
+                      if (day != null) {
+                          v.setTextViewText(R.id.w_date, day.optString("g", "") + " · " + day.optString("h", ""));
+                          v.setTextViewText(R.id.w_ar, day.optString("ar", ""));
+                          v.setTextViewText(R.id.w_tr, day.optString("tr", ""));
+                          v.setTextViewText(R.id.w_when, day.optString("w", ""));
+                      }
+                      boolean show = j.optBoolean("showDua", true) && day != null;
+                      v.setViewVisibility(R.id.w_dua_box, show ? View.VISIBLE : View.GONE);
+                  } catch (Exception e) {
+                      v.setTextViewText(R.id.w_name, "Open the app");
+                  }
+                  return v;
+              }
+          }
+          EOF
+          cat > $res/layout/adhkar_widget.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/w_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="14dp"
+              android:background="@drawable/widget_bg">
+
+              <TextView
+                  android:id="@+id/w_city"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textColor="#CFE9DF"
+                  android:textSize="12sp"
+                  android:maxLines="1" />
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical">
+
+                  <TextView
+                      android:id="@+id/w_name"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:textColor="#FFFFFF"
+                      android:textSize="22sp"
+                      android:textStyle="bold"
+                      android:maxLines="1" />
+
+                  <TextView
+                      android:id="@+id/w_time"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:textColor="#F4D98C"
+                      android:textSize="22sp"
+                      android:textStyle="bold"
+                      android:maxLines="1" />
+              </LinearLayout>
+
+              <TextView
+                  android:id="@+id/w_left"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textColor="#E3F2EC"
+                  android:textSize="13sp"
+                  android:maxLines="1" />
+
+              <TextView
+                  android:id="@+id/w_date"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textColor="#B9D9CE"
+                  android:textSize="12sp"
+                  android:maxLines="1" />
+
+              <LinearLayout
+                  android:id="@+id/w_dua_box"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="8dp"
+                  android:orientation="vertical">
+
+                  <TextView
+                      android:id="@+id/w_when"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:textColor="#F4D98C"
+                      android:textSize="12sp"
+                      android:textStyle="bold"
+                      android:maxLines="1"
+                      android:ellipsize="end" />
+
+                  <TextView
+                      android:id="@+id/w_ar"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="2dp"
+                      android:textColor="#FFFFFF"
+                      android:textSize="18sp"
+                      android:gravity="end"
+                      android:maxLines="2"
+                      android:ellipsize="end" />
+
+                  <TextView
+                      android:id="@+id/w_tr"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="2dp"
+                      android:textColor="#D4EBE2"
+                      android:textSize="12sp"
+                      android:maxLines="2"
+                      android:ellipsize="end" />
+              </LinearLayout>
+          </LinearLayout>
+          EOF
+          cat > $res/xml/adhkar_widget_info.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="250dp"
+              android:minHeight="110dp"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/adhkar_widget"
+              android:resizeMode="horizontal|vertical"
+              android:widgetCategory="home_screen" />
+          EOF
+          cat > $res/drawable/widget_bg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#0B5F4D" />
+              <corners android:radius="22dp" />
+          </shape>
+          EOF
+      - name: App permissions and widget registration
         run: |
           f=android/app/src/main/AndroidManifest.xml
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n</manifest>#' $f
-          tail -10 $f
+          sed -i 's#</application>#        <receiver android:name="com.amadu.adhkar.AdhkarWidget" android:exported="true" android:label="Adhkar Prayer and Dua">\n            <intent-filter>\n                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n            </intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/adhkar_widget_info" />\n        </receiver>\n    </application>#' $f
+          grep -c AdhkarWidget $f
+          tail -16 $f
       - name: Build APK
         run: |
           cd android
@@ -46,3 +336,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v${{ github.run_number }}" android/app/build/outputs/apk/debug/app-debug.apk --title "Adhkar APK ${{ github.run_number }}" --notes "Debug build for testing"
+          
