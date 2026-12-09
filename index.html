@@ -200,12 +200,47 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
 
 /* nav + toast */
 .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: 18px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: linear-gradient(180deg, transparent, var(--bg) 38%); pointer-events: none; }
-.nav .bar { pointer-events: auto; max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; background: var(--surface); border: 2px solid var(--line); border-radius: 24px; padding: 6px; box-shadow: 0 10px 26px rgba(0,0,0,.16); }
-.nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border-radius: 18px; font-size: .7rem; min-width: 0; font-weight: 500; color: var(--muted); }
+.nav .bar { pointer-events: auto; max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; background: var(--surface); border: 2px solid var(--line); border-radius: 24px; padding: 6px; box-shadow: 0 10px 26px rgba(0,0,0,.16); }
+.nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border-radius: 16px; font-size: .64rem; min-width: 0; font-weight: 500; color: var(--muted); }
 .nav button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .nav button[aria-current="page"] { background: var(--brand); color: var(--brand-ink); }
 .toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: .9rem; z-index: 6; max-width: 90vw; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* calendar, widget option */
+.hbtn { text-align: left; color: inherit; background: none; text-decoration: underline; text-decoration-color: rgba(255,255,255,.45); text-underline-offset: 4px; min-height: 40px; padding: 0; font: inherit; font-size: .9rem; cursor: pointer; }
+.cmode { align-self: flex-start; }
+.ctop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ctitle { text-align: center; display: flex; flex-direction: column; min-width: 0; }
+.ctitle b { font-size: 1.15rem; font-weight: 600; }
+.ctitle small { color: var(--muted); font-size: .85rem; }
+.cnb { flex: none; width: 52px; min-height: 48px; border-radius: 14px; background: var(--tint); font-size: 1.6rem; line-height: 1; }
+.cgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cwd { text-align: center; font-size: .72rem; font-weight: 600; color: var(--muted); padding: 4px 0; }
+.cday { position: relative; min-height: 54px; border-radius: 12px; background: var(--surface); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px 0; font-variant-numeric: tabular-nums; }
+.cday.blank { visibility: hidden; border: 0; }
+.cday b { font-size: 1rem; font-weight: 600; line-height: 1.2; }
+.cday small { font-size: .66rem; color: var(--muted); line-height: 1.2; }
+.cday.fri b { color: var(--brand); }
+.cday.today { border-color: var(--gold); background: var(--tint); }
+.cday.sel { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.cday.sel b, .cday.sel small { color: var(--brand-ink); }
+.cday.ev::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold-fill); border: 1px solid var(--gold); }
+.cdet { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.cd1 { font-size: 1.05rem; font-weight: 600; }
+.cd2 { color: var(--muted); font-size: .95rem; }
+.cd2 span { font-family: var(--font-ar-d); font-size: 1.15rem; margin-left: 6px; color: var(--gold); }
+.evl { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.evl li.big { font-weight: 600; color: var(--gold); }
+.cpt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cpt span { background: var(--tint); border-radius: 12px; padding: 6px 4px; text-align: center; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.cpt small { color: var(--muted); font-size: .72rem; }
+.cpt b { font-size: .95rem; font-weight: 600; }
+.cplace { margin: 0; font-size: .82rem; }
+.crow { display: flex; align-items: flex-end; gap: 12px; }
+.cadj { flex: 1; }
+.wrow { margin: 4px 0; }
+.wsteps { margin: 0; padding-left: 20px; color: var(--muted); font-size: .92rem; display: flex; flex-direction: column; gap: 4px; }
 </style>
 </head>
 <body>
@@ -457,6 +492,8 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     pr: store.get('pr', { city: 'Kano', method: 'mwl', hanafi: false, lat: 12.0022, lng: 8.592 }),
     today: store.get('today', null),
     rem: store.get('rem', null),
+    cal: store.get('cal', { mode: 'g', adj: 0 }),
+    wd: store.get('wd', { dua: true }),
     timer: null, q: '', view: 'home', cat: null, counts: {}
   };
   var SIZES = [26, 32, 40];
@@ -469,7 +506,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
   function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   function byId(id) { return CATS.filter(function (c) { return c.id === id; })[0]; }
   function col(i) { return 'var(--c' + ((i % 8) + 1) + ')'; }
-  function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ٰٟۖ-ۭʿʾ]/g, '').replace(/ɓ/g, 'b').replace(/ɗ/g, 'd').replace(/ƙ/g, 'k').replace(/ƴ/g, 'y').replace(/['’‘`\-]/g, ''); }
+  function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ٰٟۖ-ۭʿʾ]/g, '').replace(/ɓ/g, 'b').replace(/ɗ/g, 'd').replace(/ƙ/g, 'k').replace(/ƴ/g, 'y').replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647').replace(/['’‘`\-]/g, ''); }
   function hay(d) { if (!d._h) d._h = norm([d.ar, d.tr || '', d.en, d.ha, d.when ? d.when.en + ' ' + d.when.ha : '', d.note ? d.note.en + ' ' + d.note.ha : '', d.src].join(' ')); return d._h; }
 
   /* ---------- prayer data and calculation ---------- */
@@ -534,34 +571,148 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     return (H % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + (H >= 12 ? 'pm' : 'am');
   }
   function cityNow(tz) { var d = new Date(Date.now() + tz * 3600000); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours() + d.getUTCMinutes() / 60, date: d }; }
-  function nearest(lat, lng) {
+  function nearestCity(lat, lng) {
     var best = null, bd = 1e9;
     CITIES.forEach(function (c) {
       var dl = (c[1] - lat) * RAD, dg = (c[2] - lng) * RAD * Math.cos(lat * RAD), d = Math.sqrt(dl * dl + dg * dg) * 6371;
       if (d < bd) { bd = d; best = c; }
     });
-    return best && bd < 60 ? cname(best) : null;
+    return best ? { c: best, km: bd } : null;
   }
-  function locate() {
-    if (!navigator.geolocation) { toast(T('Location is not available on this device', 'Wannan na\u2019urar ba ta da wurin ganowa')); return; }
-    toast(T('Finding your location...', 'Ana neman wurinka...'));
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      S.pr.city = 'custom'; S.pr.lat = Math.round(pos.coords.latitude * 10000) / 10000; S.pr.lng = Math.round(pos.coords.longitude * 10000) / 10000;
-      store.set('pr', S.pr); render(); toast(T('Location found', 'An samu wurinka'));
-      if (isNative() && remAny()) applyReminders(false);
-    }, function () { toast(T('Could not get your location. Allow location access and try again.', 'Ba a samu wurinka ba. Ba da izinin wuri ka sake gwadawa.')); }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 600000 });
+  function nearest(lat, lng) { var r = nearestCity(lat, lng); return r && r.km < 60 ? cname(r.c) : null; }
+  function guessTz(lat, lng) { if (lat > 4 && lat < 14.2 && lng > 2.6 && lng < 14.8) return 1; return -new Date().getTimezoneOffset() / 60; }
+  function tzOff(name, lat, lng) {
+    try {
+      var now = new Date(), f = new Intl.DateTimeFormat('en-US', { timeZone: name, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }), p = {};
+      f.formatToParts(now).forEach(function (x) { p[x.type] = x.value; });
+      var asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+      return Math.round((asUtc - (now.getTime() - now.getMilliseconds())) / 900000) / 4;
+    } catch (e) { return guessTz(lat, lng); }
   }
-  function cityResults(q) {
-    var n = norm(q || ''); if (!n) return '';
-    var r = CITIES.filter(function (c) { return norm(cname(c)).indexOf(n) >= 0; }).slice(0, 8);
-    if (!r.length) return '<p class="sub">' + T('No city found. Use "Use my location" or choose Other place.', 'Ba a sami birni ba. Yi amfani da wurin da nake ko ka zaɓi wani wuri.') + '</p>';
-    return '<div class="rchips">' + r.map(function (c) { return '<button class="chip" data-act="pickcity" data-v="' + c[0] + '">' + cname(c) + '</button>'; }).join('') + '</div>';
+  function fetchJson(url) {
+    return new Promise(function (res, rej) {
+      var c = typeof AbortController !== 'undefined' ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); rej(new Error('timeout')); }, 9000);
+      fetch(url, c ? { signal: c.signal } : {}).then(function (r) { clearTimeout(t); if (!r.ok) throw new Error('http'); return r.json(); }).then(res, function (e) { clearTimeout(t); rej(e); });
+    });
+  }
+  function geoPlugin() { try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation) || null; } catch (e) { return null; } }
+  var locBusy = false;
+  function setLocBtn(t) { var b = $('.locbtn'); if (b) b.innerHTML = '&#128205; ' + t; }
+  async function locate() {
+    if (locBusy) return;
+    locBusy = true;
+    var best = null, finished = false, wid = null, nwid = null, tmo = null, plug = geoPlugin();
+    function stop() {
+      try { if (plug && wid !== null) plug.clearWatch({ id: wid }); } catch (e) {}
+      try { if (nwid !== null && navigator.geolocation) navigator.geolocation.clearWatch(nwid); } catch (e) {}
+    }
+    function fail() {
+      if (finished) return; finished = true; clearTimeout(tmo); stop(); locBusy = false;
+      setLocBtn(T('Use my location', 'Yi amfani da wurin da nake'));
+      toast(T('Could not get your location. Turn on Location (GPS), allow access and try outdoors.', 'Ba a samu wurinka ba. Kunna Location (GPS), ba da izini ka gwada a waje.'));
+    }
+    function finish() {
+      if (finished) return;
+      if (!best) { fail(); return; }
+      finished = true; clearTimeout(tmo); stop(); locBusy = false;
+      S.pr.city = 'custom'; S.pr.lat = Math.round(best.lat * 100000) / 100000; S.pr.lng = Math.round(best.lng * 100000) / 100000;
+      S.pr.acc = Math.round(best.a); S.pr.label = null; S.pr.tz = null;
+      store.set('pr', S.pr); render(); afterPrayerChange();
+      toast(best.a > 1500 ? T('Low accuracy (±' + Math.round(best.a) + ' m). Turn on GPS / high accuracy and try again outdoors.', 'Daidaito ƙasa (±' + Math.round(best.a) + ' m). Kunna GPS ka sake gwadawa a waje.') : T('Location found (±' + Math.round(best.a) + ' m)', 'An samu wurinka (±' + Math.round(best.a) + ' m)'));
+      var la = S.pr.lat, ln = S.pr.lng;
+      fetchJson('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=en&lat=' + la + '&lon=' + ln).then(function (r) {
+        var a = (r && r.address) || {}, nm = a.village || a.town || a.city || a.suburb || a.hamlet || a.county || '', st = a.state || '';
+        if (nm && S.pr.city === 'custom' && S.pr.lat === la && S.pr.lng === ln) { S.pr.label = [nm, st].filter(Boolean).join(', '); store.set('pr', S.pr); if (S.view === 'prayer') render(); afterPrayerChange(); }
+      }, function () {});
+    }
+    function consider(pos) {
+      if (!pos || !pos.coords) return;
+      var a = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 99999;
+      if (!best || a < best.a) best = { lat: pos.coords.latitude, lng: pos.coords.longitude, a: a };
+      setLocBtn(T('Improving accuracy ±', 'Ana inganta daidaito ±') + Math.round(best.a) + ' m');
+      if (best.a <= 20) finish();
+    }
+    setLocBtn(T('Finding your location...', 'Ana neman wurinka...'));
+    try {
+      if (plug) {
+        try { await plug.requestPermissions(); } catch (e) {}
+        wid = await plug.watchPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }, function (pos) { if (pos) consider(pos); });
+      } else if (navigator.geolocation) {
+        nwid = navigator.geolocation.watchPosition(consider, function () {}, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+      } else { fail(); return; }
+    } catch (e) { fail(); return; }
+    tmo = setTimeout(finish, 18000);
+  }
+  var geoRes = [], geoState = '', geoTimer = null, geoSeq = 0, placeQ = '';
+  function localMatches(q) {
+    var n = norm(q || '').trim(); if (!n) return [];
+    var toks = n.split(/\s+/), out = [];
+    CITIES.forEach(function (c) {
+      var nm = norm(c[0]), full = norm(cname(c)), sc = 0, ok = true;
+      toks.forEach(function (t) {
+        if (nm.indexOf(t) === 0) sc += 4;
+        else if (full.indexOf(t) >= 0) sc += 2;
+        else if (t.length >= 3 && (lev1(nm, t, t.length >= 7 ? 2 : 1) <= (t.length >= 7 ? 2 : 1) || lev1(nm.slice(0, t.length), t, 1) <= 1) && t.length >= 4) sc += 1;
+        else ok = false;
+      });
+      if (ok) out.push([sc, c]);
+    });
+    out.sort(function (a, b) { return b[0] - a[0]; });
+    return out.slice(0, 8).map(function (x) { return x[1]; });
+  }
+  function cityBox() {
+    var loc = localMatches(placeQ), h = '';
+    if (loc.length) h += '<div class="rchips">' + loc.map(function (c) { return '<button class="chip" data-act="pickcity" data-v="' + esc(c[0]) + '">' + esc(cname(c)) + '</button>'; }).join('') + '</div>';
+    if (geoRes.length) h += '<p class="sub">' + T('Places found online', 'Wuraren da aka samu a yanar gizo') + '</p><div class="rchips">' + geoRes.map(function (g, i) { return '<button class="chip" data-act="pickgeo" data-v="' + i + '">' + esc(g.label) + '</button>'; }).join('') + '</div>';
+    if (geoState) h += '<p class="sub">' + geoState + '</p>';
+    if (!h && placeQ.trim()) h = '<p class="sub">' + T('No saved place matches.', 'Babu wurin da aka ajiye da ya dace.') + '</p>';
+    return h;
+  }
+  function paintCity() { var el = $('#pres'); if (el) el.innerHTML = cityBox(); }
+  async function searchOnline(q) {
+    var seq = ++geoSeq, out = [], bad = 0;
+    geoState = T('Searching online...', 'Ana nema a yanar gizo...'); geoRes = []; paintCity();
+    function add(label, lat, lng, tz) {
+      if (!label || isNaN(lat) || isNaN(lng)) return;
+      for (var i = 0; i < out.length; i++) { if (Math.abs(out[i].lat - lat) < 0.03 && Math.abs(out[i].lng - lng) < 0.03) return; }
+      out.push({ label: label, lat: lat, lng: lng, tz: tz });
+    }
+    try {
+      var r = await fetchJson('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=8&language=en&format=json');
+      (r.results || []).forEach(function (g) {
+        var parts = [g.name, g.admin1, g.country].filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+        add(parts.join(', '), g.latitude, g.longitude, g.timezone ? tzOff(g.timezone, g.latitude, g.longitude) : guessTz(g.latitude, g.longitude));
+      });
+    } catch (e) { bad++; }
+    if (seq !== geoSeq) return;
+    if (out.length < 5) {
+      try {
+        var r2 = await fetchJson('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&accept-language=en&q=' + encodeURIComponent(q));
+        (r2 || []).forEach(function (g) {
+          var a = g.address || {}, nm = a.village || a.town || a.city || a.hamlet || a.suburb || a.county || g.name, parts = [nm, a.state || a.region, a.country].filter(function (x, i, arr) { return x && arr.indexOf(x) === i; });
+          var la = parseFloat(g.lat), ln = parseFloat(g.lon);
+          add(parts.join(', '), la, ln, guessTz(la, ln));
+        });
+      } catch (e) { bad++; }
+    }
+    if (seq !== geoSeq) return;
+    geoRes = out.slice(0, 10);
+    geoState = geoRes.length ? '' : (bad >= 2 ? T('No internet. Showing saved places only.', 'Babu intanet. Ana nuna wuraren da aka ajiye kawai.') : T('No place found online. Try another spelling or use my location.', 'Ba a sami wuri a yanar gizo ba. Gwada wani rubutu ko yi amfani da wurin da nake.'));
+    paintCity();
+  }
+  function onPlaceInput(v) {
+    placeQ = v; geoSeq++; clearTimeout(geoTimer); geoRes = []; geoState = '';
+    paintCity();
+    if (v.trim().length >= 3) geoTimer = setTimeout(function () { searchOnline(v.trim()); }, 600);
   }
   function place() {
     var P = S.pr;
-    if (P.city === 'custom') { var nr = nearest(P.lat, P.lng); return { name: nr ? T('your location, near ', 'wurinka, kusa da ') + nr : T('Your location', 'Wurin da kake'), lat: P.lat, lng: P.lng, tz: -new Date().getTimezoneOffset() / 60 }; }
+    if (P.city === 'custom') {
+      var lab = P.label || (function () { var n = nearest(P.lat, P.lng); return n ? T('near ', 'kusa da ') + n : ''; })();
+      return { name: lab || T('Your location', 'Wurin da kake'), lat: P.lat, lng: P.lng, tz: typeof P.tz === 'number' ? P.tz : guessTz(P.lat, P.lng), acc: P.acc || 0 };
+    }
     var c = CITIES.filter(function (x) { return x[0] === P.city; })[0] || CITIES[0];
-    return { name: cname(c), lat: c[1], lng: c[2], tz: 1 };
+    return { name: cname(c), lat: c[1], lng: c[2], tz: 1, acc: 0 };
   }
   function nextInfo(pl) {
     var now = cityNow(pl.tz), P = S.pr, t = prayerTimes(pl.lat, pl.lng, pl.tz, now.y, now.m, now.d, P.method, P.hanafi), order = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -591,6 +742,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     prayer: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
     tasbih: '<circle cx="12" cy="12" r="8" stroke-width="3.6" stroke-dasharray="0.1 3.55"/><circle cx="12" cy="12" r="1.6"/>',
     saved: '<path d="M6 3h12v18l-6-4.5L6 21z"/>',
+    cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
     rem: '<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>'
   };
   function top() {
@@ -599,7 +751,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
       '<div class="seg" role="group" aria-label="Meaning language">' + lg.map(function (l) { return '<button data-act="lang" data-v="' + l[0] + '" aria-pressed="' + (S.lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div>';
   }
   function nav() {
-    var items = [['home', 'duas', T('Duas', "Addu'o'i")], ['prayer', 'prayer', T('Prayer', 'Sallah')], ['tasbih', 'tasbih', T('Tasbih', 'Tasbihi')], ['rem', 'rem', T('Alerts', 'Tunatarwa')], ['saved', 'saved', T('Saved', 'Ajiye')]];
+    var items = [['home', 'duas', T('Duas', "Addu'o'i")], ['prayer', 'prayer', T('Prayer', 'Sallah')], ['cal', 'cal', T('Calendar', 'Kalanda')], ['tasbih', 'tasbih', T('Tasbih', 'Tasbihi')], ['rem', 'rem', T('Alerts', 'Tunatarwa')], ['saved', 'saved', T('Saved', 'Ajiye')]];
     $('#nav').innerHTML = items.map(function (n) {
       var cur = (S.view === n[0]) || (n[0] === 'home' && S.view === 'cat');
       return '<button data-act="go" data-v="' + n[0] + '"' + (cur ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[n[1]] + '</svg>' + n[2] + '</button>';
@@ -661,19 +813,93 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
       return '<button class="ccard" data-act="cat" data-id="' + c.id + '" style="--c:' + col(i) + '">' + '<span class="cat-ar" lang="ar">' + c.ar + '</span><span class="cbot">' + (i === 0 && tag ? '<span class="now">' + tag + '</span>' : '') + '<b>' + name + '</b>' + alt + '<small>' + n + ' ' + (S.lang === 'ha' ? "addu'o'i" : (n === 1 ? 'dua' : 'duas')) + '</small></span></button>';
     }).join('') + '</div>';
   }
+  var SYN = {
+    sleep: ['bed', 'night', 'barci', 'kwanciya'], bed: ['sleep', 'barci'], eat: ['food', 'meal', 'abinci'], food: ['eat', 'abinci'],
+    drink: ['water', 'sha', 'ruwa', 'milk'], water: ['drink', 'ruwa'], travel: ['journey', 'trip', 'safar', 'tafiya'], journey: ['travel', 'tafiya'],
+    home: ['house', 'gida'], house: ['home', 'gida'], toilet: ['bathroom', 'restroom', 'bandaki'], bathroom: ['toilet', 'bandaki'],
+    mosque: ['masjid', 'masallaci'], masjid: ['mosque', 'masallaci'], sick: ['ill', 'illness', 'disease', 'ciwo', 'lafiya'], illness: ['sick', 'ciwo'],
+    pain: ['ache', 'ciwo', 'zafi'], death: ['dead', 'funeral', 'janaza', 'mutuwa', 'mamaci', 'grave'], dead: ['death', 'mamaci', 'janaza'], funeral: ['janaza', 'death', 'mamaci'],
+    grave: ['qabr', 'kabari', 'dead'], anger: ['angry', 'fushi'], angry: ['anger', 'fushi'], fear: ['afraid', 'scared', 'tsoro'], afraid: ['fear', 'tsoro'],
+    anxiety: ['worry', 'sorrow', 'grief', 'damuwa'], worry: ['anxiety', 'sorrow', 'damuwa'], sad: ['sorrow', 'grief', 'worry'], sorrow: ['grief', 'sad', 'worry'],
+    debt: ['loan', 'bashi'], loan: ['debt', 'bashi'], money: ['wealth', 'rizq', 'provision', 'arziki', 'dukiya'], rizq: ['provision', 'wealth', 'rizki'], wealth: ['money', 'dukiya'],
+    parents: ['mother', 'father', 'iyaye', 'uwa', 'uba'], mother: ['parents', 'uwa'], father: ['parents', 'uba'], marriage: ['wedding', 'spouse', 'wife', 'husband', 'aure'], wedding: ['marriage', 'newlywed', 'aure'],
+    wife: ['spouse', 'marriage', 'azwaj'], husband: ['spouse', 'marriage'], baby: ['child', 'children', 'yaro', 'yara'], child: ['children', 'kids', 'yara'], children: ['child', 'yara'],
+    rain: ['storm', 'ruwan'], wind: ['storm', 'iska'], thunder: ['aradu', 'tsawa'], forgive: ['forgiveness', 'repent', 'gafara', 'tuba', 'istighfar'], forgiveness: ['forgive', 'gafara'],
+    repent: ['tawba', 'tuba', 'forgive'], protect: ['protection', 'safety', 'refuge', 'kariya', 'tsari'], protection: ['protect', 'refuge', 'kariya'], envy: ['evil', 'eye', 'hasad'],
+    guidance: ['guide', 'hidaya', 'shiriya'], guide: ['guidance', 'shiriya'], knowledge: ['ilm', 'ilimi', 'learn', 'study'], exam: ['knowledge', 'ilimi', 'ease'], study: ['knowledge', 'ilimi'],
+    prayer: ['salah', 'salat', 'sallah', 'sujud', 'ruku'], salah: ['prayer', 'sallah'], fasting: ['fast', 'azumi', 'ramadan', 'iftar'], fast: ['fasting', 'azumi'], iftar: ['breakfast', 'buda', 'azumi'],
+    dream: ['nightmare', 'mafarki'], morning: ['safiya', 'subh', 'asbahna'], evening: ['maraice', 'yamma', 'amsayna'], clothes: ['dress', 'cloth', 'tufafi'], dress: ['clothes', 'cloth'],
+    market: ['shop', 'kasuwa'], thanks: ['thank', 'gratitude', 'jazak', 'godiya', 'shukr'], gratitude: ['thanks', 'shukr', 'godiya'], hajj: ['umrah', 'pilgrimage', 'arafah', 'tawaf', 'talbiyah'], umrah: ['hajj', 'tawaf', 'talbiyah'],
+    eid: ['sallah', 'takbir'], doubt: ['waswas', 'shakku', 'whisper'], devil: ['satan', 'shaitan', 'shaidan'], satan: ['devil', 'shaitan'], greeting: ['salam', 'peace', 'gaisuwa'], greet: ['salam', 'greeting', 'peace'],
+    sneeze: ['atishawa', 'yarhamuk'], rooster: ['cock', 'zakara'], house2: [], hard: ['hardship', 'difficult', 'wahala'], hardship: ['hard', 'difficulty', 'wahala'], difficult: ['hard', 'hardship', 'ease', 'wahala'],
+    ease: ['easy', 'sauki', 'difficult'], decision: ['istikhara', 'shawara', 'decide'], decide: ['istikhara', 'shawara'], steadfast: ['thabbit', 'firm'], heart: ['qalb', 'zuciya'], night: ['sleep', 'barci', 'dare']
+  };
+  function lev1(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i]; var rmin = i;
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+        if (cur[j] < rmin) rmin = cur[j];
+      }
+      if (rmin > max) return max + 1;
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  function dfields(d) {
+    if (!d._f) {
+      var f = { w: norm(d.when ? d.when.en + ' ' + d.when.ha : ''), m: norm(d.en + ' ' + d.ha), t: norm(d.tr || ''), a: norm(d.ar), o: norm((d.note ? d.note.en + ' ' + d.note.ha : '') + ' ' + d.src) }, words = {};
+      [f.w, f.m, f.t, f.o].join(' ').split(/[^a-z0-9؀-ۿ]+/).forEach(function (x) { if (x.length > 2) words[x] = 1; });
+      f.words = Object.keys(words); d._f = f;
+    }
+    return d._f;
+  }
+  function tokScore(f, t) {
+    var s = 0;
+    if (f.w.indexOf(t) >= 0) s += 5;
+    if (f.m.indexOf(t) >= 0) s += 3;
+    if (f.t.indexOf(t) >= 0) s += 2;
+    if (f.a.indexOf(t) >= 0) s += 2;
+    if (f.o.indexOf(t) >= 0) s += 1;
+    if (!s && t.length >= 4) {
+      var mx = t.length >= 7 ? 2 : 1;
+      for (var i = 0; i < f.words.length; i++) { if (lev1(f.words[i], t, mx) <= mx || (f.words[i].length > t.length && lev1(f.words[i].slice(0, t.length), t, 1) <= 1 && t.length >= 5)) { s = 1; break; } }
+    }
+    return s;
+  }
+  function searchDuas(q) {
+    var toks = q.split(/\s+/).filter(Boolean), out = [];
+    var alts = toks.map(function (t) { return [t].concat((SYN[t] || []).map(norm)); });
+    Object.keys(D).forEach(function (id, idx) {
+      var f = dfields(D[id]), total = 0, ok = true;
+      for (var i = 0; i < toks.length; i++) {
+        var best = 0;
+        for (var j = 0; j < alts[i].length; j++) { var sc = tokScore(f, alts[i][j]) - (j ? 0.5 : 0); if (sc > best) best = sc; }
+        if (best <= 0) { ok = false; break; }
+        total += best;
+      }
+      if (ok) { if (f.w.indexOf(q) >= 0) total += 3; out.push([total, idx, id]); }
+    });
+    out.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; });
+    return out.map(function (x) { return x[2]; });
+  }
   function resultsHtml() {
     var q = norm(S.q || '').trim();
     if (!q) return catGrid();
-    var toks = q.split(/\s+/);
-    var hits = Object.keys(D).filter(function (id) { var h = hay(D[id]); return toks.every(function (t) { return h.indexOf(t) >= 0; }); });
-    if (!hits.length) return '<div class="empty"><b>' + T('No duas found', "Ba a sami addu'a ba") + '</b>' + T('Try another word, like sleep, travel or rain.', 'Gwada wata kalma daban, kamar barci, tafiya ko ruwa.') + '</div>';
-    return '<div class="rcount">' + hits.length + ' ' + (S.lang === 'ha' ? 'sakamako' : hits.length === 1 ? 'result' : 'results') + '</div>' + sizer() + hits.slice(0, 30).map(function (id) { return duaCard(D[id]); }).join('');
+    var hits = searchDuas(q), toks = q.split(/\s+/);
+    var cats = CATS.filter(function (c) { var n = norm(c.en + ' ' + c.ha); return toks.some(function (t) { return t.length > 2 && n.indexOf(t) >= 0; }); }).slice(0, 4);
+    var chips = cats.length ? '<div class="rchips">' + cats.map(function (c) { return '<button class="chip" data-act="cat" data-id="' + c.id + '">' + (S.lang === 'ha' ? c.ha : c.en) + ' ›</button>'; }).join('') + '</div>' : '';
+    if (!hits.length) return chips + '<div class="empty"><b>' + T('No duas found', "Ba a sami addu'a ba") + '</b>' + T('Try another word, like sleep, travel or rain. Hausa words work too.', 'Gwada wata kalma daban, kamar barci, tafiya ko ruwa. Kalmomin Hausa ma suna aiki.') + '</div>';
+    return chips + '<div class="rcount">' + hits.length + ' ' + (S.lang === 'ha' ? 'sakamako' : hits.length === 1 ? 'result' : 'results') + '</div>' + sizer() + hits.slice(0, 40).map(function (id) { return duaCard(D[id]); }).join('');
   }
   function vHome() {
     var now = new Date(), h = now.getHours(), dateStr = '';
     var greet = h < 12 ? T('Good morning', 'Barka da safiya') : h >= 15 ? T('Good evening', 'Barka da yamma') : T('Good afternoon', 'Barka da rana');
     try { dateStr = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) {}
-    return '<section class="hero"><p class="hello" lang="ar">السَّلَامُ عَلَيْكُمْ</p><h1>' + greet + '</h1><p class="hdate">' + dateStr + '</p><button class="hchip" id="hchip" data-act="go" data-v="prayer" aria-label="Open prayer times">' + nextChip() + '</button></section>' +
+    return '<section class="hero"><p class="hello" lang="ar">السَّلَامُ عَلَيْكُمْ</p><h1>' + greet + '</h1><button class="hdate hbtn" data-act="go" data-v="cal" aria-label="' + T('Open calendar', 'Buɗe kalanda') + '">' + dateStr + ' · ' + hijriText(hij(now.getFullYear(), now.getMonth() + 1, now.getDate())) + '</button><button class="hchip" id="hchip" data-act="go" data-v="prayer" aria-label="Open prayer times">' + nextChip() + '</button></section>' +
       todayCard(h) + searchBox() + '<div id="results" class="col">' + resultsHtml() + '</div>' +
       '<p class="note">' + T('Draft content. Every Arabic text, meaning and source should be reviewed by a knowledgeable person before this app is released.', "Wannan rubutu ne na gwaji. Ya kamata wani masani ya duba kowane rubutun Larabci, ma'ana da majiya kafin a fitar da manhajar.") + '</p>';
   }
@@ -703,17 +929,163 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     var np = PN.filter(function (n) { return n[0] === nx.k; })[0];
     var copts = CITIES.map(function (c) { return '<option value="' + c[0] + '"' + (P.city === c[0] ? ' selected' : '') + '>' + cname(c) + '</option>'; }).join('') + '<option value="custom"' + (P.city === 'custom' ? ' selected' : '') + '>' + T('Other place (coordinates)', "Wani wuri (ma'aunin wuri)") + '</option>';
     var mopts = Object.keys(METHODS).map(function (k) { return '<option value="' + k + '"' + (P.method === k ? ' selected' : '') + '>' + METHODS[k][0] + '</option>'; }).join('');
-    var out = '<div><h2 class="pg">' + T('Prayer times', 'Lokutan sallah') + '</h2><p class="sub">' + T('For ', 'Don ') + pl.name + '</p></div>';
+    var out = '<div><h2 class="pg">' + T('Prayer times', 'Lokutan sallah') + '</h2><p class="sub">' + T('For ', 'Don ') + esc(pl.name) + (pl.acc ? ' · ±' + pl.acc + ' m' : '') + '</p></div>';
     out += '<div class="pnext"><div><div class="lbl">' + T('Next prayer', 'Sallah mai zuwa') + '</div><div class="pnm">' + pname(np) + '</div><div class="pt">' + fmt(nx.tomorrow ? nx.tt.fajr : t[nx.k]) + '</div><div class="cd" id="pcount" data-k="' + nx.k + '">' + cdown(nx.mins) + '</div></div><div class="arn" lang="ar">' + np[3] + '</div></div>';
     out += '<div class="plist">' + PN.map(function (n) {
       return '<div class="prow' + (n[0] === nx.k ? ' next' : '') + (n[0] === 'sunrise' ? ' minor' : '') + '"><span><b>' + pname(n) + '</b><small lang="ar">' + n[3] + '</small></span><span class="ptime">' + fmt(t[n[0]]) + '</span></div>';
     }).join('') + '</div>';
-    out += '<div class="pgrid"><div class="full"><button class="chip locbtn" data-act="locate">&#128205; ' + T('Use my location', 'Yi amfani da wurin da nake') + '</button></div><label class="field full">' + T('Search city or town', 'Nemo birni ko gari') + '<input id="pq" type="search" autocomplete="off" placeholder="' + T('Type a name, e.g. Jega', 'Rubuta suna, misali Jega') + '"></label><div class="full" id="pres" aria-live="polite"></div><label class="field full">' + T('Or choose from list', 'Ko ka zaɓa daga jeri') + '<select id="pcity">' + copts + '</select></label>';
+    out += '<div class="pgrid"><div class="full"><button class="chip locbtn" data-act="locate">&#128205; ' + T('Use my location', 'Yi amfani da wurin da nake') + '</button></div><label class="field full">' + T('Search city or town', 'Nemo birni ko gari') + '<input id="pq" type="search" autocomplete="off" placeholder="' + T('Any town or village, e.g. Jega, Kanya, London', 'Kowane gari ko ƙauye, misali Jega, Kanya, London') + '"></label><div class="full" id="pres" aria-live="polite"></div><label class="field full">' + T('Or choose from list', 'Ko ka zaɓa daga jeri') + '<select id="pcity">' + copts + '</select></label>';
     if (P.city === 'custom') out += '<label class="field">Latitude<input id="plat" type="number" step="any" inputmode="decimal" value="' + P.lat + '"></label><label class="field">Longitude<input id="plng" type="number" step="any" inputmode="decimal" value="' + P.lng + '"></label>';
     out += '<label class="field">' + T('Method', 'Hanya') + '<select id="pmethod">' + mopts + '</select></label><label class="field">' + T('Asr time', "Lokacin La'asar") + '<select id="pasr"><option value="standard"' + (P.hanafi ? '' : ' selected') + '>' + T('Standard', 'Na yau da kullum') + '</option><option value="hanafi"' + (P.hanafi ? ' selected' : '') + '>Hanafi</option></select></label></div>';
     out += '<div class="qibla"><svg viewBox="0 0 120 120" width="104" height="104" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" style="stroke:var(--line)" stroke-width="4"></circle><text x="60" y="19" text-anchor="middle" font-size="13" style="fill:var(--muted)">N</text><g transform="rotate(' + q.toFixed(1) + ' 60 60)"><path d="M60 24 L69 64 L60 58 L51 64 Z" style="fill:var(--gold-fill)"></path><circle cx="60" cy="60" r="4" style="fill:var(--brand)"></circle></g></svg><div><p>' + T('Qibla direction', 'Alƙiblar sallah') + '</p><p class="deg">' + Math.round(q) + '°</p><p class="sub">' + T('Clockwise from true north. Use a compass app to find it.', 'Daga arewa ta gaskiya, bisa agogo. Yi amfani da manhajar kampas.') + '</p></div></div>';
     out += '<p class="note">' + T('Times are calculated from the sun and can differ by a few minutes from your local mosque. Follow your local masjid timetable when it differs.', "An ƙididdige lokutan ne daga rana, kuma suna iya bambanta da na masallacinku da 'yan mintuna. Bi jadawalin masallacinku idan ya bambanta.") + '</p>';
     return out;
+  }
+  /* ---------- calendar (Gregorian and Hijri) ---------- */
+  var GM = { en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], ha: ['Janairu', 'Faburairu', 'Maris', 'Afrilu', 'Mayu', 'Yuni', 'Yuli', 'Agusta', 'Satumba', 'Oktoba', 'Nuwamba', 'Disamba'] };
+  var WDN = { en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], ha: ['Lahadi', 'Litinin', 'Talata', 'Laraba', 'Alhamis', "Jumma'a", 'Asabar'] };
+  var WDS = { en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ha: ['Lah', 'Lit', 'Tal', 'Lar', 'Alh', 'Jum', 'Asa'] };
+  var HMN = {
+    en: ['Muharram', 'Safar', "Rabi' al-Awwal", "Rabi' al-Thani", 'Jumada al-Ula', 'Jumada al-Thani', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhul-Qa'dah", 'Dhul-Hijjah'],
+    ha: ['Muharram', 'Safar', "Rabi'ul Awwal", "Rabi'ul Akhir", 'Jumadal Ula', 'Jumadal Akhira', 'Rajab', "Sha'aban", 'Ramadan', 'Shawwal', 'Zulƙida', 'Zulhijja'],
+    ar: ['مُحَرَّم', 'صَفَر', 'رَبِيعٌ الْأَوَّل', 'رَبِيعٌ الثَّانِي', 'جُمَادَى الْأُولَى', 'جُمَادَى الثَّانِيَة', 'رَجَب', 'شَعْبَان', 'رَمَضَان', 'شَوَّال', 'ذُو الْقَعْدَة', 'ذُو الْحِجَّة']
+  };
+  var EVENTS = [
+    [1, 1, 'Islamic New Year', 'Sabuwar Shekarar Musulunci', 1], [1, 10, 'Day of Ashura (10 Muharram)', 'Ranar Ashura (10 Muharram)', 1],
+    [3, 12, "Mawlid an-Nabi (12 Rabi' al-Awwal)", "Mauludi (12 Rabi'ul Awwal)", 0], [7, 27, "Isra and Mi'raj (27 Rajab)", "Isra'i da Mi'raji (27 Rajab)", 0],
+    [9, 1, 'First day of Ramadan', 'Farkon Ramadan', 1], [9, 21, 'Odd night of the last ten (seek Laylat al-Qadr)', 'Daren ƙarshen goma mara-biyu (nemi Lailatul Qadri)', 0],
+    [9, 23, 'Odd night of the last ten (seek Laylat al-Qadr)', 'Daren ƙarshen goma mara-biyu (nemi Lailatul Qadri)', 0], [9, 25, 'Odd night of the last ten (seek Laylat al-Qadr)', 'Daren ƙarshen goma mara-biyu (nemi Lailatul Qadri)', 0],
+    [9, 27, 'Night of 27 Ramadan (Laylat al-Qadr is sought in the odd nights)', 'Daren 27 Ramadan (ana neman Lailatul Qadri a darare mara-biyu)', 1], [9, 29, 'Odd night of the last ten (seek Laylat al-Qadr)', 'Daren ƙarshen goma mara-biyu (nemi Lailatul Qadri)', 0],
+    [10, 1, 'Eid al-Fitr', 'Ƙaramar Sallah (Idin Azumi)', 1], [12, 9, 'Day of Arafah', 'Ranar Arfa', 1], [12, 10, 'Eid al-Adha', 'Babbar Sallah (Idin Layya)', 1],
+    [12, 11, 'Days of Tashreeq', "Kwanakin Tashriƙ", 0], [12, 12, 'Days of Tashreeq', "Kwanakin Tashriƙ", 0], [12, 13, 'Days of Tashreeq', "Kwanakin Tashriƙ", 0]
+  ];
+  var HF = null;
+  try { var hf0 = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }); if (/islamic/.test(hf0.resolvedOptions().calendar)) HF = hf0; } catch (e) { HF = null; }
+  function hijriTab(y, m, d) {
+    var jd = Math.floor(julian(y, m, d) + 0.5), l = jd - 1948440 + 10632, n = Math.floor((l - 1) / 10631);
+    l = l - 10631 * n + 354;
+    var j = Math.floor((10985 - l) / 5316) * Math.floor((50 * l) / 17719) + Math.floor(l / 5670) * Math.floor((43 * l) / 15238);
+    l = l - Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) - Math.floor(j / 16) * Math.floor((15238 * j) / 43) + 29;
+    var mm = Math.floor((24 * l) / 709), dd = l - Math.floor((709 * mm) / 24);
+    return { y: 30 * n + j - 30, m: mm, d: dd };
+  }
+  function hij(y, m, d) {
+    var adj = (S.cal && S.cal.adj) || 0, dt = new Date(Date.UTC(y, m - 1, d + adj, 12)), r = null;
+    if (HF) {
+      try {
+        var p = {}; HF.formatToParts(dt).forEach(function (x) { p[x.type] = x.value; });
+        var yy = parseInt(p.year, 10), mm = parseInt(p.month, 10), dd = parseInt(p.day, 10);
+        if (yy > 1000 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 30) r = { y: yy, m: mm, d: dd };
+      } catch (e) { r = null; }
+    }
+    return r || hijriTab(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+  }
+  function hijriText(h) { return h.d + ' ' + (S.lang === 'ha' ? HMN.ha : HMN.en)[h.m - 1] + ' ' + h.y; }
+  function hijriAt(ms) { var d = new Date(ms); return hij(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); }
+  function gregOfHijri(hy, hm, hd) {
+    var jd = Math.floor((11 * hy + 3) / 30) + 354 * hy + 30 * hm - Math.floor((hm - 1) / 2) + hd + 1948440 - 385;
+    var l = jd + 68569, n = Math.floor(4 * l / 146097);
+    l = l - Math.floor((146097 * n + 3) / 4);
+    var i = Math.floor(4000 * (l + 1) / 1461001);
+    l = l - Math.floor(1461 * i / 4) + 31;
+    var j = Math.floor(80 * l / 2447), dd = l - Math.floor(2447 * j / 80);
+    l = Math.floor(j / 11);
+    var mm = j + 2 - 12 * l, yy = 100 * (n - 49) + i + l, t = Date.UTC(yy, mm - 1, dd), target = hy * 400 + hm * 31 + hd;
+    for (var k = 0; k < 10; k++) {
+      var h = hijriAt(t), cur = h.y * 400 + h.m * 31 + h.d;
+      if (cur === target) break;
+      t += cur < target ? 86400000 : -86400000;
+    }
+    return t;
+  }
+  function gdateShort(y, m, d) { var wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay(), L = S.lang === 'ha' ? 'ha' : 'en'; return WDS[L][wd] + ' ' + d + ' ' + GM[L][m - 1].slice(0, 3); }
+  function eventsFor(h, wd) {
+    var out = [];
+    EVENTS.forEach(function (e) { if (e[0] === h.m && e[1] === h.d) out.push({ t: T(e[2], e[3]), big: e[4] === 1 }); });
+    if (h.d >= 13 && h.d <= 15 && h.m !== 12 && h.m !== 9) out.push({ t: T('White day (fasting is recommended)', 'Ranar fari (an so yin azumi)'), big: false });
+    if (wd === 5) out.push({ t: T("Jumu'ah (Friday)", "Jumma'a"), big: false, fri: true });
+    return out;
+  }
+  function saveCal() { store.set('cal', { mode: S.cal.mode, adj: S.cal.adj }); }
+  function calInit() {
+    var n = new Date(), C = S.cal;
+    if (C.mode !== 'h') C.mode = 'g';
+    C.adj = Math.max(-2, Math.min(2, parseInt(C.adj, 10) || 0));
+    if (typeof C.y !== 'number') { C.y = n.getFullYear(); C.m = n.getMonth() + 1; }
+    if (typeof C.hy !== 'number') { var h = hij(n.getFullYear(), n.getMonth() + 1, n.getDate()); C.hy = h.y; C.hm = h.m; }
+    if (!C.sel) C.sel = n.getFullYear() + '-' + (n.getMonth() + 1) + '-' + n.getDate();
+  }
+  function calToday() {
+    var n = new Date(), h = hij(n.getFullYear(), n.getMonth() + 1, n.getDate()), C = S.cal;
+    C.y = n.getFullYear(); C.m = n.getMonth() + 1; C.hy = h.y; C.hm = h.m; C.sel = C.y + '-' + C.m + '-' + n.getDate();
+  }
+  function vCal() {
+    calInit();
+    var C = S.cal, L = S.lang === 'ha' ? 'ha' : 'en', n = new Date(), ty = n.getFullYear(), tm = n.getMonth() + 1, td = n.getDate();
+    var start, days, title, sub;
+    if (C.mode === 'g') {
+      start = Date.UTC(C.y, C.m - 1, 1); days = new Date(Date.UTC(C.y, C.m, 0)).getUTCDate();
+      var a = hijriAt(start), b = hijriAt(start + (days - 1) * 86400000);
+      title = GM[L][C.m - 1] + ' ' + C.y;
+      sub = a.m === b.m ? HMN[L][a.m - 1] + ' ' + a.y : HMN[L][a.m - 1] + ' - ' + HMN[L][b.m - 1] + ' ' + b.y;
+    } else {
+      start = gregOfHijri(C.hy, C.hm, 1); days = 29;
+      var h29 = hijriAt(start + 29 * 86400000); if (h29.m === C.hm && h29.y === C.hy) days = 30;
+      var ds = new Date(start), de = new Date(start + (days - 1) * 86400000);
+      title = HMN[L][C.hm - 1] + ' ' + C.hy;
+      sub = GM[L][ds.getUTCMonth()].slice(0, 3) + ' ' + ds.getUTCFullYear() + (ds.getUTCMonth() === de.getUTCMonth() ? '' : ' - ' + GM[L][de.getUTCMonth()].slice(0, 3) + ' ' + de.getUTCFullYear());
+    }
+    var out = '<div><h2 class="pg">' + T('Calendar', 'Kalanda') + '</h2></div>';
+    out += '<div class="seg cmode" role="group" aria-label="Calendar type"><button data-act="calmode" data-v="g" aria-pressed="' + (C.mode === 'g') + '">' + T('Gregorian', 'Na Miladi') + '</button><button data-act="calmode" data-v="h" aria-pressed="' + (C.mode === 'h') + '">' + T('Hijri (Islamic)', 'Na Hijira') + '</button></div>';
+    out += '<div class="ctop"><button class="cnb" data-act="calnav" data-v="-1" aria-label="' + T('Previous month', 'Wata na baya') + '">‹</button><div class="ctitle"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div><button class="cnb" data-act="calnav" data-v="1" aria-label="' + T('Next month', 'Wata na gaba') + '">›</button></div>';
+    out += '<div class="cgrid">' + WDS[L].map(function (w) { return '<div class="cwd">' + w + '</div>'; }).join('');
+    var first = new Date(start).getUTCDay(), i;
+    for (i = 0; i < first; i++) out += '<div class="cday blank"></div>';
+    var selKey = C.sel, selInfo = null;
+    for (i = 0; i < days; i++) {
+      var t = new Date(start + i * 86400000), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1, d = t.getUTCDate(), h = hij(y, m, d), wd = t.getUTCDay();
+      var evs = eventsFor(h, wd), big = evs.some(function (e) { return e.big; }), key = y + '-' + m + '-' + d;
+      var cls = 'cday' + (y === ty && m === tm && d === td ? ' today' : '') + (key === selKey ? ' sel' : '') + (big ? ' ev' : '') + (wd === 5 ? ' fri' : '');
+      if (key === selKey) selInfo = { y: y, m: m, d: d, h: h, wd: wd, evs: evs };
+      out += '<button class="' + cls + '" data-act="calsel" data-v="' + key + '" aria-label="' + d + ' ' + GM[L][m - 1] + ' ' + y + '"><b>' + (C.mode === 'g' ? d : h.d) + '</b><small>' + (C.mode === 'g' ? h.d : d) + '</small></button>';
+    }
+    out += '</div>';
+    if (!selInfo) { var sp = (C.sel || '').split('-').map(Number); if (sp.length === 3 && !isNaN(sp[0])) { var hh = hij(sp[0], sp[1], sp[2]), ww = new Date(Date.UTC(sp[0], sp[1] - 1, sp[2])).getUTCDay(); selInfo = { y: sp[0], m: sp[1], d: sp[2], h: hh, wd: ww, evs: eventsFor(hh, ww) }; } }
+    if (selInfo) {
+      var pl = place(), P = S.pr, pt = prayerTimes(pl.lat, pl.lng, pl.tz, selInfo.y, selInfo.m, selInfo.d, P.method, P.hanafi);
+      out += '<section class="cdet"><b class="cd1">' + WDN[L][selInfo.wd] + ', ' + selInfo.d + ' ' + GM[L][selInfo.m - 1] + ' ' + selInfo.y + '</b><div class="cd2">' + selInfo.h.d + ' ' + HMN[L][selInfo.h.m - 1] + ' ' + selInfo.h.y + ' <span lang="ar">' + HMN.ar[selInfo.h.m - 1] + '</span></div>';
+      if (selInfo.evs.length) out += '<ul class="evl">' + selInfo.evs.map(function (e) { return '<li' + (e.big ? ' class="big"' : '') + '>' + esc(e.t) + '</li>'; }).join('') + '</ul>';
+      out += '<div class="cpt">' + PN.map(function (q) { return '<span><small>' + sname(q) + '</small><b>' + fmt(pt[q[0]]) + '</b></span>'; }).join('') + '</div><p class="sub cplace">' + T('Prayer times for ', 'Lokutan sallah na ') + esc(pl.name) + '</p></section>';
+    }
+    out += '<div class="crow"><button class="chip" data-act="caltoday">' + T('Today', 'Yau') + '</button><label class="field cadj">' + T('Hijri date adjustment', 'Gyaran ranar Hijira') + '<select id="cadj">' + [-2, -1, 0, 1, 2].map(function (v) { return '<option value="' + v + '"' + (C.adj === v ? ' selected' : '') + '>' + (v > 0 ? '+' : '') + v + ' ' + T(Math.abs(v) === 1 ? 'day' : 'days', 'rana') + '</option>'; }).join('') + '</select></label></div>';
+    out += '<p class="note">' + T('Hijri dates are calculated (Umm al-Qura calendar). The start of each Islamic month depends on moon sighting, so it can differ by a day. Use the adjustment to match the date announced in your area.', 'An ƙididdige ranakun Hijira (kalandar Umm al-Qura). Farkon kowane wata ya dogara da ganin wata, don haka yana iya bambanta da rana ɗaya. Yi amfani da gyaran don daidaita shi da ranar da aka sanar a yankinku.') + '</p>';
+    return out;
+  }
+  function afterPrayerChange() { if (isNative() && remAny()) applyReminders(false); pushWidget(); }
+
+  /* ---------- home screen widget (Android app) ---------- */
+  function PP() { try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences) || null; } catch (e) { return null; } }
+  var WD_IDS = null;
+  function wdList() { if (!WD_IDS) WD_IDS = Object.keys(D).filter(function (id) { return D[id].ar.length <= 75 && D[id].en.length <= 150 && D[id].when; }); return WD_IDS; }
+  async function pushWidget() {
+    var pp = PP(); if (!pp || !isNative()) return false;
+    try {
+      var pl = place(), now = Date.now(), times = [], days = [], list = wdList(), P = S.pr, L = S.lang === 'ha' ? 'ha' : 'en';
+      for (var day = 0; day < 15; day++) {
+        var dt = new Date(now + pl.tz * 3600000 + day * 86400000), y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, dd = dt.getUTCDate();
+        var t = prayerTimes(pl.lat, pl.lng, pl.tz, y, m, dd, P.method, P.hanafi), mid = Date.UTC(y, m - 1, dd) - pl.tz * 3600000;
+        PKEYS.forEach(function (k) {
+          var h = t[k]; if (isNaN(h)) return;
+          var np = PN.filter(function (n) { return n[0] === k; })[0];
+          times.push({ n: sname(np), t: Math.round(mid + h * 3600000) });
+        });
+        var doy = Math.floor((Date.UTC(y, m - 1, dd) - Date.UTC(y, 0, 0)) / 86400000), d0 = D[list[doy % list.length]];
+        days.push({ s: mid, g: WDN[L][new Date(Date.UTC(y, m - 1, dd)).getUTCDay()].slice(0, 3) + ' ' + dd + ' ' + GM[L][m - 1].slice(0, 3), h: hijriText(hij(y, m, dd)), ar: d0.ar, tr: L === 'ha' ? d0.ha : d0.en, w: L === 'ha' ? d0.when.ha : d0.when.en });
+      }
+      var obj = { city: pl.name.split(',')[0], next: T('Next prayer', 'Sallah mai zuwa'), inw: T('in', 'cikin'), hw: T('h', 'awa'), mw: 'min', showDua: S.wd.dua !== false, times: times, days: days };
+      await pp.set({ key: 'widget', value: JSON.stringify(obj) });
+      return true;
+    } catch (e) { return false; }
   }
   /* ---------- reminders (real notifications work in the Android app) ---------- */
   var REM_DEF = { morning: { on: false, t: '05:45' }, evening: { on: false, t: '16:30' }, sleep: { on: false, t: '21:30' }, prayers: { fajr: false, dhuhr: false, asr: false, maghrib: false, isha: false } };
@@ -772,11 +1144,16 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     }).join('');
     out += '<div class="rcard"><b>' + T('Prayer time alerts', 'Sanarwar lokutan sallah') + '</b><p class="sub">' + T('For ', 'Don ') + place().name + '. ' + T('Change the city in the Prayer tab.', 'Canza birni a shafin Sallah.') + '</p><div class="rchips">' +
       PN.filter(function (n) { return n[0] !== 'sunrise'; }).map(function (n) { return '<button class="chip" data-act="rptoggle" data-v="' + n[0] + '" aria-pressed="' + r.prayers[n[0]] + '">' + sname(n) + '</button>'; }).join('') + '</div></div>';
+    var wnative = isNative() && !!PP();
+    out += '<div class="rcard"><b>' + T('Home screen widget', 'Widget na allon gida') + '</b><p class="sub">' + T('Shows the next prayer with a countdown, today in Gregorian and Hijri dates, and a short dua.', 'Yana nuna sallah mai zuwa da ƙidayar lokaci, ranar yau ta Miladi da Hijira, da gajeriyar addu\'a.') + '</p>' +
+      '<div class="rrow wrow"><b>' + T('Show a dua on the widget', 'Nuna addu\'a a kan widget') + '</b><button class="sw" data-act="wdtoggle" role="switch" aria-checked="' + (S.wd.dua !== false) + '" aria-label="' + T('Show a dua on the widget', 'Nuna addu\'a a kan widget') + '"></button></div>' +
+      '<ol class="wsteps"><li>' + T('Press and hold an empty space on your home screen.', 'Danna ka riƙe wuri maras komai a allon gida.') + '</li><li>' + T('Tap Widgets.', 'Danna Widgets.') + '</li><li>' + T('Find "Adhkar Prayer and Dua" and drag it onto your screen.', 'Nemo "Adhkar Prayer and Dua" ka ja shi zuwa allon.') + '</li></ol>' +
+      (wnative ? '<button class="chip" data-act="wdnow">' + T('Update widget now', 'Sabunta widget yanzu') + '</button><p class="sub">' + T('The widget refreshes by itself. Open the app after you change your city or language so it gets the new times.', 'Widget na sabunta kansa. Buɗe manhajar bayan ka canza birni ko harshe don ya samu sabbin lokuta.') + '</p>' : '<p class="note">' + T('The widget is available in the installed Android app, not in this web preview.', 'Widget yana samuwa a manhajar Android da aka sanya, ba a wannan samfurin yanar gizo ba.') + '</p>') + '</div>';
     return out;
   }
   function render() {
     top(); nav();
-    $('#main').innerHTML = S.view === 'home' ? vHome() : S.view === 'cat' ? vCat() : S.view === 'saved' ? vSaved() : S.view === 'prayer' ? vPrayer() : S.view === 'rem' ? vRem() : vTasbih();
+    $('#main').innerHTML = S.view === 'home' ? vHome() : S.view === 'cat' ? vCat() : S.view === 'saved' ? vSaved() : S.view === 'prayer' ? vPrayer() : S.view === 'rem' ? vRem() : S.view === 'cal' ? vCal() : vTasbih();
     clearInterval(S.timer);
     if (S.view === 'prayer' || S.view === 'home') S.timer = setInterval(tick, 30000);
   }
@@ -802,7 +1179,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.getAttribute('data-act'), v = b.getAttribute('data-v'), id = b.getAttribute('data-id');
-    if (a === 'lang') { S.lang = v; store.set('lang', v); render(); }
+    if (a === 'lang') { S.lang = v; store.set('lang', v); render(); pushWidget(); }
     else if (a === 'size') { S.size = Math.max(0, Math.min(2, S.size + Number(v))); store.set('size', S.size); applySize(); }
     else if (a === 'go') { S.view = v; S.q = ''; window.scrollTo(0, 0); render(); }
     else if (a === 'cat') { S.view = 'cat'; S.cat = id; S.q = ''; window.scrollTo(0, 0); render(); }
@@ -820,7 +1197,23 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     }
     else if (a === 'tday') { var dn = todayDone(); dn[Number(v)] = !dn[Number(v)]; store.set('today', S.today); vib(10); render(); }
     else if (a === 'locate') locate();
-    else if (a === 'pickcity') { S.pr.city = v; store.set('pr', S.pr); render(); window.scrollTo(0, 0); if (isNative() && remAny()) applyReminders(false); }
+    else if (a === 'pickcity') { S.pr.city = v; S.pr.label = null; S.pr.acc = 0; S.pr.tz = null; store.set('pr', S.pr); placeQ = ''; geoRes = []; geoState = ''; render(); window.scrollTo(0, 0); afterPrayerChange(); }
+    else if (a === 'pickgeo') {
+      var g = geoRes[Number(v)]; if (!g) return;
+      S.pr.city = 'custom'; S.pr.lat = Math.round(g.lat * 10000) / 10000; S.pr.lng = Math.round(g.lng * 10000) / 10000; S.pr.label = g.label; S.pr.tz = g.tz; S.pr.acc = 0;
+      store.set('pr', S.pr); placeQ = ''; geoRes = []; geoState = ''; render(); window.scrollTo(0, 0); afterPrayerChange(); toast(T('Place set', 'An saita wuri'));
+    }
+    else if (a === 'calmode') { calInit(); S.cal.mode = v; saveCal(); render(); }
+    else if (a === 'calnav') {
+      calInit(); var C = S.cal, dir = Number(v);
+      if (C.mode === 'g') { C.m += dir; if (C.m < 1) { C.m = 12; C.y--; } if (C.m > 12) { C.m = 1; C.y++; } }
+      else { C.hm += dir; if (C.hm < 1) { C.hm = 12; C.hy--; } if (C.hm > 12) { C.hm = 1; C.hy++; } }
+      render();
+    }
+    else if (a === 'caltoday') { calToday(); render(); }
+    else if (a === 'calsel') { S.cal.sel = v; render(); }
+    else if (a === 'wdtoggle') { S.wd.dua = !(S.wd.dua !== false); store.set('wd', S.wd); b.setAttribute('aria-checked', String(S.wd.dua)); pushWidget(); }
+    else if (a === 'wdnow') { pushWidget().then(function (ok) { toast(ok ? T('Widget updated', 'An sabunta widget') : T('Could not update the widget', 'Ba a iya sabunta widget ba')); }); }
     else if (a === 'rtoggle') { S.rem[v].on = !S.rem[v].on; b.setAttribute('aria-checked', String(S.rem[v].on)); remChanged(); }
     else if (a === 'rptoggle') { S.rem.prayers[v] = !S.rem.prayers[v]; b.setAttribute('aria-pressed', String(S.rem.prayers[v])); remChanged(); }
     else if (a === 'tpick') { S.tas.i = Number(v); S.tas.count = 0; store.set('tas', S.tas); render(); }
@@ -829,28 +1222,32 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     else if (a === 'treset') { S.tas.count = 0; S.tas.rounds = 0; store.set('tas', S.tas); render(); }
   });
   document.addEventListener('input', function (e) {
-    if (e.target.id === 'pq') { var pr = $('#pres'); if (pr) pr.innerHTML = cityResults(e.target.value); return; }
+    if (e.target.id === 'pq') { onPlaceInput(e.target.value); return; }
     if (e.target.id !== 'q') return;
     S.q = e.target.value; var r = $('#results'); if (r) r.innerHTML = resultsHtml();
   });
   document.addEventListener('change', function (e) {
     var id = e.target.id, v = e.target.value;
     if (id.indexOf('rt-') === 0) { var rk = id.slice(3); if (S.rem[rk] && /^\d\d:\d\d$/.test(v)) { S.rem[rk].t = v; remChanged(); } return; }
-    if (id === 'pcity') { if (v === 'custom') { var pl = place(); S.pr.lat = pl.lat; S.pr.lng = pl.lng; } S.pr.city = v; }
+    if (id === 'cadj') { calInit(); S.cal.adj = Math.max(-2, Math.min(2, parseInt(v, 10) || 0)); saveCal(); render(); pushWidget(); return; }
+    if (id === 'pcity') { if (v === 'custom') { var pl = place(); S.pr.lat = pl.lat; S.pr.lng = pl.lng; } S.pr.city = v; S.pr.label = null; S.pr.acc = 0; S.pr.tz = null; }
     else if (id === 'pmethod') S.pr.method = v;
     else if (id === 'pasr') S.pr.hanafi = v === 'hanafi';
     else if (id === 'plat' || id === 'plng') {
       var n = parseFloat(v); if (isNaN(n)) return;
       if (id === 'plat') S.pr.lat = Math.max(-66, Math.min(66, n)); else S.pr.lng = Math.max(-180, Math.min(180, n));
+      S.pr.label = null; S.pr.acc = 0;
     } else return;
     store.set('pr', S.pr); render();
-    if (isNative() && remAny()) applyReminders(false);
+    afterPrayerChange();
   });
   if (!S.pr || typeof S.pr.lat !== 'number') S.pr = { city: 'Kano', method: 'mwl', hanafi: false, lat: 12.0022, lng: 8.592 };
   if (!S.tas || typeof S.tas.target !== 'number') S.tas = { i: 0, target: 33, count: 0, rounds: 0 };
   remNorm();
-  applySize(); render();
+  calInit(); applySize(); render();
   if (isNative() && remAny()) applyReminders(false);
+  pushWidget();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) pushWidget(); });
 })();
 </script>
 
