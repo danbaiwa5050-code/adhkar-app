@@ -19,7 +19,7 @@ jobs:
           java-version: 21
       - run: npm install
       - name: Extra plugins (location and widget data)
-        run: npm install @capacitor/geolocation@^7.0.0 @capacitor/preferences@^7.0.0
+        run: npm install @capacitor/geolocation@^7.0.0 @capacitor/preferences@^7.0.0 @fontsource/amiri-quran@^5.0.0
       - name: Web files
         run: |
           mkdir -p www
@@ -27,6 +27,23 @@ jobs:
       - name: Offline fonts
         run: node copy-fonts.js
         continue-on-error: true
+      - name: Offline Quran font
+        continue-on-error: true
+        run: |
+          cat > copy-qfont.js <<'EOF'
+          const fs = require('fs'), path = require('path');
+          const dir = path.join('node_modules', '@fontsource', 'amiri-quran');
+          const out = path.join('www', 'fonts', 'amiri-quran');
+          fs.mkdirSync(out, { recursive: true });
+          for (const f of fs.readdirSync(path.join(dir, 'files'))) {
+            if (f.endsWith('.woff2') && !f.includes('italic')) fs.copyFileSync(path.join(dir, 'files', f), path.join(out, f));
+          }
+          let css = fs.readFileSync(path.join(dir, '400.css'), 'utf8');
+          css = css.replace(/url\(\.\/files\//g, 'url(amiri-quran/').replace(/,\s*url\([^)]*\.woff\)\s*format\("woff"\)/g, '');
+          fs.appendFileSync(path.join('www', 'fonts', 'fonts.css'), '\n' + css + '\n');
+          console.log('quran font ready');
+          EOF
+          node copy-qfont.js
       - run: npx cap add android
       - run: npx cap sync android
       - name: Home screen widget files
