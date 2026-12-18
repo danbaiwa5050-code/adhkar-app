@@ -332,6 +332,59 @@ jobs:
               <corners android:radius="22dp" />
           </shape>
           EOF
+      - name: Keep screen on while reading (small plugin)
+        run: |
+          pkg=android/app/src/main/java/com/amadu/adhkar
+          mkdir -p $pkg
+          cat > $pkg/ScreenAwakePlugin.java <<'EOF'
+          package com.amadu.adhkar;
+
+          import android.view.WindowManager;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          @CapacitorPlugin(name = "ScreenAwake")
+          public class ScreenAwakePlugin extends Plugin {
+              @PluginMethod
+              public void on(final PluginCall call) {
+                  getActivity().runOnUiThread(new Runnable() {
+                      @Override
+                      public void run() {
+                          getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                      }
+                  });
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void off(final PluginCall call) {
+                  getActivity().runOnUiThread(new Runnable() {
+                      @Override
+                      public void run() {
+                          getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                      }
+                  });
+                  call.resolve();
+              }
+          }
+          EOF
+          cat > $pkg/MainActivity.java <<'EOF'
+          package com.amadu.adhkar;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(ScreenAwakePlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
+          ls -l $pkg
       - name: App permissions and widget registration
         run: |
           f=android/app/src/main/AndroidManifest.xml
