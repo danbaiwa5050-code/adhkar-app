@@ -301,10 +301,10 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
 .mflow .mtext { line-height: var(--lh); font-size: var(--fs); }
 .mflow .sban { height: calc(var(--lh) * .9); margin: calc(var(--lh) * .05) 0; padding: 0 10px; flex-wrap: nowrap; gap: 8px; line-height: 1; }
 .mflow .sban-a { font-size: calc(var(--lh) * .5); }
-.mflow .sban-n { font-size: calc(var(--lh) * .34); }
+.mflow .sban-n { font-size: calc(var(--lh) * .34); width: auto; min-width: 1.9em; height: 1.9em; padding: 0 .4em; box-sizing: border-box; border-radius: 999px; line-height: 1; }
 .mflow .bism { height: var(--lh); margin: 0; display: flex; align-items: center; justify-content: center; font-size: var(--fs); line-height: 1; white-space: nowrap; }
 .mflow .ayn { font-size: .5em; }
-.qrmode { padding-block: 6px 0; padding-left: 6px; padding-right: 6px; }
+.qrmode { padding-top: max(env(safe-area-inset-top, 0px), 30px); padding-bottom: max(env(safe-area-inset-bottom, 0px), 44px); padding-left: 6px; padding-right: 6px; }
 .qrmode .top { display: none; }
 .qrmode .col { gap: 6px; }
 .qrmode:not(.qrnav) .nav { display: none; }
@@ -1064,7 +1064,7 @@ var QD={"a":"بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّح
   function qFit() {
     var pg = document.querySelector('.mpage.fix'); if (!pg || S.view !== 'quran' || QUI.idx) return;
     var box = pg.querySelector('.mlines'), flow = pg.querySelector('.mflow'); if (!box || !flow) return;
-    var top = pg.getBoundingClientRect().top, ph = Math.max(300, window.innerHeight - top - 54);
+    var top = pg.getBoundingClientRect().top, bp = parseFloat(getComputedStyle(document.body).paddingBottom) || 0, ph = Math.max(300, window.innerHeight - top - 54 - bp);
     pg.style.height = ph + 'px';
     var H = box.clientHeight, base = QR.p <= 2 ? 8 : 15, slots = base, lh, lo, hi, best, k, extra;
     function set(fs, l) { box.style.setProperty('--lh', l + 'px'); box.style.setProperty('--fs', fs + 'px'); }
