@@ -122,7 +122,9 @@ public class AdhkarWidget extends AppWidgetProvider {
             long now = System.currentTimeMillis();
             long at = now + 10L * 60L * 1000L;
             JSONObject j = load(context);
-            if (j != null) {
+            if (j == null) {
+                at = now + 60L * 1000L;
+            } else {
                 long t = nextPrayerTime(j, now);
                 if (t > 0 && t + 2000L < at) at = t + 2000L;
             }
@@ -379,6 +381,18 @@ public class ScreenAwakePlugin extends Plugin {
             launch(i);
         } catch (Exception e) {
         }
+    }
+
+    @PluginMethod
+    public void refreshWidget(PluginCall call) {
+        try {
+            Intent i = new Intent();
+            i.setClassName(getContext().getPackageName(), "com.amadu.adhkar.AdhkarWidget");
+            i.setAction("com.amadu.adhkar.WIDGET_TICK");
+            getContext().sendBroadcast(i);
+        } catch (Exception e) {
+        }
+        call.resolve();
     }
 
     @PluginMethod

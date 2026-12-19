@@ -329,12 +329,12 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
 
 .qrmode { touch-action: manipulation; }
 .mpage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.qrfull { padding-left: 0; padding-right: 0; }
+.qrfull { margin: 0; padding-left: 0; padding-right: 0; }
 .qrfull .qbar, .qrfull .qfoot, .qrfull .mhead { display: none; }
 .qrfull .col, .qrfull #main { gap: 0; }
 .qrfull .mpage { border: 0; border-radius: 0; outline: none; box-shadow: none; }
-.qrfull .mlines { padding: 0 3px; }
-.qrfull .xa { column-gap: .08em; }
+.qrfull .mlines { padding: 0 2px; }
+.qrfull .xa { column-gap: .05em; }
 </style>
 </head>
 <body>
@@ -1515,6 +1515,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
       }
       var obj = { city: pl.name.split(',')[0], next: T('Next prayer', 'Sallah mai zuwa'), inw: T('in', 'cikin'), hw: T('h', 'awa'), mw: 'min', showDua: S.wd.dua !== false, times: times, days: days };
       await pp.set({ key: 'widget', value: JSON.stringify(obj) });
+      try { var sa = SA(); if (sa && sa.refreshWidget) await sa.refreshWidget(); } catch (e2) {}
       return true;
     } catch (e) { return false; }
   }
