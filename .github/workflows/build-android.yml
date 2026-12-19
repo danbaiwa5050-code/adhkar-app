@@ -44,6 +44,26 @@ jobs:
           console.log('quran font ready');
           EOF
           node copy-qfont.js
+      - name: Move Quran data into separate files (faster start)
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import re
+          p = 'www/index.html'
+          s = open(p, encoding='utf8').read()
+          found = []
+          for sid, fn in (('qd-src', 'qd.json'), ('qw-src', 'qw.json')):
+              m = re.search(r'<script type="text/plain" id="%s">(.*?)</script>' % sid, s, re.S)
+              if not m or len(m.group(1)) < 1000:
+                  raise SystemExit('data block %s not found, leaving page unchanged' % sid)
+              found.append((sid, fn, m))
+          for sid, fn, m in found:
+              open('www/' + fn, 'w', encoding='utf8').write(m.group(1))
+              s = s.replace(m.group(0), '<script type="text/plain" id="%s" data-src="%s"></script>' % (sid, fn))
+          open(p, 'w', encoding='utf8').write(s)
+          print('index.html now', len(s), 'chars')
+          PY
+          ls -l www
       - run: npx cap add android
       - run: npx cap sync android
       - name: Home screen widget files
@@ -398,4 +418,4 @@ jobs:
           set -e
           R=android/app/src/main/res
           T=$(mktemp -d)
-          echo 'iVBORw0KGgoAAAANSUhEUgAAAUQAAAFECAMAAABoNLf0AAAAwFBMVEXcs1jo02z25Kr77szgtlPgtlT/89P14q7126f+89Try3b14qvetFPqyXL/9NX/AADgw3t/f3//s7O/v3/nsDq/vz+5fzmtra3/fxWqVVW0gyK/jy3KlizMzDN/fwB//3//AP8AAAD25LD+9NbqyHDiuVjNqVjw0Xvesk7kvmHWtm7///7pxWzx1o21hiX//3/sx2vkyoz/f3/u2qf//7D//wDm46v/4sfpx2//qlXqyHH//uKqqlXtwlvQrmD1vnbd/KEfAAAAQHRSTlMaGevtWpkhWiBbaaHTsKIB9wIDBAQEBAMCA1mA/wUCAgEA/v7+/v7+/f7/Ac39/gIU/wL/AwELCZEDUP8D//8Jj078cwAADsxJREFUeNrtnYl64rgShW22kAAhCz09d2buosSEBOOxMbgbCAnv/1a3SjJm8yLCNIntUzMdwAF/8U8dlVSSS4aAnWwGEAAiIAIiDBABERABEQaIgAiIgAgDREAERECEASIgAiIgwgAREAEREGGACIiACANEQAREQIQBIiACIiDCABEQAREQYYAIiIAIiDBABERABEQYIAIiIAIiDBABERBhgAiIgAiIsBxADNypa3pe0zSbnmeupm4AiMcCXHX3D3ZX8y8N8utADPy5Hz41F4uryBYLMzzsL/0AENPMlT+b5tWsM7KswWDgOJWKQ4+WZY06s4Xpbb1t30wTEInNUgiPAI4kPUluYwOJcjS7YpDzQ4x+d7Ho+iWH6NrsTJ2bQ3x7LAkku5xNwEjXEba56HToxxqp/GXJILpTcsKrDhO0NKwTNpFGRNHuepblde2IoVE2T+yuyAmvQh/UoMjKnpmGWFgdL6To0QtrIbyQodcZmcIuEcTAZR0rJxxkMZQNY2dGdrXyKPiMPLFSap4NBjOl55WQv3FL5IkkZLPlsBcOBoNMfhSh11HY8GaWpDjleB0SdfmE/NyaBUFZIHbvScg3a4QpFDmgLLyl+pA7Xxn3XWGMFEWfPHDBfrygJ75YqcO2XxKIS+WGIcJkLQ+YoNL+3LWDbvhh6XIjgxU9Y4gz1vIabVnkTCrshAhTtExOKAma+2MVP6ToCdtTbzXt8NBK+OWIzrYrzErEMEnLg8FoQX/gfBXEtaehdDk2sy0irGY5uji3QlxxSE7X8mB0RTz8BL+6X0ObqU/P1gzvyzFimQqjtZHyIEnJM0+ktW5rRY/U+0efpOVPgkjNYWsLYTxFUjKFiiD9u/BGux9SnZ4yQJTN4QZhvJYH5Ia3qU7lL6lVMDo7Q8IVHVr6JYDYFAvHsdK1PKAwkdpP8TntQxmw2Y4rtusGj1uWq9uCQzSpb5yl5QGNftPc0OXY4S1me2J+sax+u17jS5r7RYY4FxdOlpaZ4bKb/lUsOPW4x/Cl3++/sT/WjEJ7Io30BplapvAwTzvJ6qpzmPF5eZEQ2d76/fNyPC9EfzumJGm5Y6QzFEYMxBcrYlhwiDQwu4n8MFHLGX6onDFOzorgW7Hl3HVFR0fLrk4yfDewvPAPAlj8wDKlsV5WH9syxXeddmG128V5WXdx+HqWveJ2cf4lzK2UQ0IfeyGWuu0rd7ZXnTAuS4ods+id7W7QrGSOl2fiPjjCs9WwT8XlUgz77sTMyRwvm4F9RKhXybC2DClv7RIkIO45+ZWR+6IG0T
+          echo 'iVBORw0KGgoAAAANSUhEUgAAAUQAAAFECAMAAABoNLf0AAAAwFBMVEXcs1jo02z25Kr77szgtlPgtlT/89P14q7126f+89Try3b14qvetFPqyXL/9NX/AADgw3t/f3//s7O/v3/nsDq/vz+5fzmtra3/fxWqVVW0gyK/jy3KlizMzDN/fwB//3//AP8AAAD25LD+9NbqyHDiuVjNqVjw0Xvesk7kvmHWtm7///7pxWzx1o21hiX//3/sx2vkyoz/f3/u2qf//7D//wDm46v/4sfpx2//qlXqyHH//uKqqlXtwlvQrmD1vnbd/KEfAAAAQHRSTlMaGevtWpkhWiBbaaHTsKIB9wIDBAQEBAMCA1mA/wUCAgEA/v7+/v7+/f7/Ac39/gIU/wL/AwELCZEDUP8D//8Jj078cwAADsxJREFUeNrtnYl64rgShW22kAAhCz09d2buosSEBOOxMbgbCAnv/1a3SjJm8yLCNIntUzMdwAF/8U8dlVSSS4aAnWwGEAAiIAIiDBABERABEQaIgAiIgAgDREAERECEASIgAiIgwgAREAEREGGACIiACANEQAREQIQBIiACIiDCABEQAREQYYAIiIAIiDBABERABEQYIAIiIAIiDBABERBhgAiIgAiIsBxADNypa3pe0zSbnmeupm4AiMcCXHX3D3ZX8y8N8utADPy5Hz41F4uryBYLMzzsL/0AENPMlT+b5tWsM7KswWDgOJWKQ4+WZY06s4Xpbb1t
