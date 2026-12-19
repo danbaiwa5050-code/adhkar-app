@@ -195,6 +195,13 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
 .sw[aria-checked="true"]::after { transform: translateX(24px); }
 .rcard { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .rcard p { margin: 0; }
+.rl { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
+.rl.first { border-top: 0; padding-top: 0; }
+.rl b { font-weight: 600; }
+.rl small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.rls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rok { color: var(--brand); font-weight: 600; }
+.rbad { color: var(--gold); font-weight: 600; }
 .locbtn { width: 100%; background: var(--brand); color: var(--brand-ink); font-weight: 600; }
 .rchips { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -1537,7 +1544,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
       });
       if (PKEYS.some(function (k) { return r.prayers[k]; })) {
         var pl = place();
-        for (var day = 0; day < 14; day++) {
+        for (var day = 0; day < 30; day++) {
           var dt = new Date(now + pl.tz * 3600000 + day * 86400000);
           var y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, dd = dt.getUTCDate();
           var t = prayerTimes(pl.lat, pl.lng, pl.tz, y, m, dd, S.pr.method, S.pr.hanafi);
@@ -1556,12 +1563,63 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     } catch (e) { return 'error'; }
   }
   function remMsg(r) { return r === 'web' ? T('Saved. Reminders ring in the Android app.', 'An ajiye. Tunatarwa na aiki a manhajar Android.') : r === 'denied' ? T('Allow notifications in your phone settings to get reminders.', 'Ka ba da izinin sanarwa a saitin wayarka don samun tunatarwa.') : r === 'error' ? T('Could not set the reminders. Try again.', 'Ba a iya saita tunatarwa ba. Sake gwadawa.') : T('Reminders are set.', 'An saita tunatarwa.'); }
-  async function remChanged() { store.set('rem', S.rem); var res = await applyReminders(true); toast(remMsg(res)); }
+  async function remChanged() {
+    store.set('rem', S.rem); var res = await applyReminders(true); toast(remMsg(res));
+    if (res === 'ok' && SA() && !store.get('relhint', false)) {
+      try { var bs = await SA().batteryStatus(); if (!bs.unrestricted) { store.set('relhint', true); setTimeout(function () { toast(T('Tip: use "Make reminders reliable" below so they ring on time.', 'Shawara: yi amfani da "Tabbatar tunatarwa na aiki daidai" a ƙasa.')); }, 2000); } } catch (e) {}
+    }
+    if (S.view === 'rem') relCheck();
+  }
+  /* ---------- reminder reliability check (Android app) ---------- */
+  function SA() { try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScreenAwake) || null; } catch (e) { return null; } }
+  var REL = null;
+  function relRow(label, ok, okTxt, badTxt, act, btn, hint, first) {
+    var st = ok === null ? '<span class="sub">' + T('Checking…', 'Ana dubawa…') + '</span>' : ok ? '<span class="rok">\u2713 ' + okTxt + '</span>' : '<span class="rbad">' + badTxt + '</span>';
+    return '<div class="rl' + (first ? ' first' : '') + '"><div><b>' + label + '</b>' + (ok === false && hint ? '<small>' + hint + '</small>' : '') + '</div><div class="rls">' + st + (ok === false ? '<button class="chip prim" data-act="' + act + '">' + btn + '</button>' : '') + '</div></div>';
+  }
+  function relHtml() {
+    var o = REL || { notif: null, exact: null, batt: null, pend: null };
+    var out = '<b>' + T('Make reminders reliable', 'Tabbatar tunatarwa na aiki daidai') + '</b><p class="sub">' + T('Some phones, like Infinix, stop apps in the background to save battery. Check these so your reminders ring on time.', 'Wasu wayoyi, kamar Infinix, suna dakatar da manhajoji a bayan fage don adana batir. Duba waɗannan don tunatarwa su yi ƙara a kan lokaci.') + '</p>';
+    out += relRow(T('Notifications', 'Sanarwa'), o.notif, T('Allowed', 'An ba da izini'), T('Off', 'A kashe'), 'relnotif', T('Fix', 'Gyara'), T('Reminders cannot show until you allow notifications.', 'Tunatarwa ba za su fito ba sai ka ba da izinin sanarwa.'), true);
+    out += relRow(T('Exact timing', 'Lokaci daidai'), o.exact, T('Allowed', 'An ba da izini'), T('Not allowed', 'Ba a ba da izini ba'), 'relexact', T('Fix', 'Gyara'), T('Without this, reminders can come late.', 'Idan babu wannan, tunatarwa na iya makara.'));
+    out += relRow(T('Battery', 'Batir'), o.batt, T('No restrictions', 'Babu ƙuntatawa'), T('Restricted', 'Akwai ƙuntatawa'), 'relbatt', T('Fix', 'Gyara'), T('Choose "Allow" or "Unrestricted" so the phone does not stop the app.', 'Zaɓi "Allow" ko "Unrestricted" don wayar ta daina dakatar da manhajar.'));
+    out += '<div class="rl"><div><b>' + T('Scheduled reminders', 'Tunatarwa da aka tsara') + '</b></div><div class="rls"><span class="sub">' + (o.pend === null ? '…' : o.pend) + '</span><button class="chip" data-act="reltest">' + T('Send a test', 'Aika gwaji') + '</button></div></div>';
+    out += '<p class="sub">' + T('Some phones also have an "Autostart" or "Background activity" setting in their own manager app (on Infinix this is usually Phone Master). Allow it for this app.', 'Wasu wayoyi kuma suna da saitin "Autostart" ko "Background activity" a manhajar sarrafa wayar (a Infinix yawanci Phone Master ne). Ba wa wannan manhaja izini.') + '</p>';
+    return out;
+  }
+  async function relCheck() {
+    var ln = LN(), sa = SA(), o = { notif: null, exact: null, batt: null, pend: null };
+    if (!ln) return;
+    try { var p = await ln.checkPermissions(); o.notif = p.display === 'granted'; } catch (e) { o.notif = null; }
+    try { var x = await ln.checkExactNotificationSetting(); o.exact = x.exact_alarm === 'granted'; } catch (e) { o.exact = true; }
+    try { var b = await sa.batteryStatus(); o.batt = !!b.unrestricted; } catch (e) { o.batt = true; }
+    try { var g = await ln.getPending(); o.pend = (g.notifications || []).length; } catch (e) { o.pend = 0; }
+    REL = o;
+    var el = $('#relcard'); if (el && S.view === 'rem') el.innerHTML = relHtml();
+  }
+  async function relAct(a) {
+    var ln = LN(), sa = SA();
+    try {
+      if (a === 'relnotif') {
+        var p = await ln.checkPermissions();
+        if (p.display === 'denied' && sa) await sa.openNotificationSettings(); else await ln.requestPermissions();
+      } else if (a === 'relexact') { await ln.changeExactNotificationSetting(); }
+      else if (a === 'relbatt') { if (sa) await sa.openBatterySettings(); }
+      else if (a === 'reltest') {
+        var pm = await ln.checkPermissions();
+        if (pm.display !== 'granted') { await ln.requestPermissions(); }
+        await ln.schedule({ notifications: [{ id: 199, title: T('Test notification', 'Sanarwar gwaji'), body: T('Your reminders are working.', 'Tunatarwarka na aiki.'), schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true } }] });
+        toast(T('Test in 10 seconds. Close the app and wait.', 'Gwaji cikin daƙiƙa 10. Rufe manhajar ka jira.'));
+      }
+    } catch (e) { toast(T('Could not open that setting', 'Ba a iya buɗe wannan saiti ba')); }
+    setTimeout(relCheck, 800);
+  }
   function vRem() {
     var r = S.rem, native = isNative();
     var rows = [['morning', T('Morning adhkar', 'Zikirin safiya')], ['evening', T('Evening adhkar', 'Zikirin maraice')], ['sleep', T('Before sleep', 'Kafin barci')]];
     var out = '<div><h2 class="pg">' + T('Reminders', 'Tunatarwa') + '</h2><p class="sub">' + T('Get a notification at the time you choose.', 'Samu sanarwa a lokacin da ka zaɓa.') + '</p></div>';
     out += '<p class="note">' + (native ? T('Reminders ring even when the app is closed.', 'Tunatarwa na yin ƙara ko da manhajar a rufe take.') : T('This web preview only saves your choices. Install the Android app to get real notifications.', 'Wannan samfurin yanar gizo yana ajiye zaɓinka ne kawai. Ka sanya manhajar Android don samun sanarwa ta gaske.')) + '</p>';
+    if (native) out += '<div class="rcard" id="relcard">' + relHtml() + '</div>';
     out += rows.map(function (x) {
       var d = r[x[0]];
       return '<div class="rrow"><div><b>' + x[1] + '</b><label class="rtime"><span>' + T('Time', 'Lokaci') + '</span><input id="rt-' + x[0] + '" type="time" value="' + d.t + '"></label></div><button class="sw" data-act="rtoggle" data-v="' + x[0] + '" role="switch" aria-checked="' + d.on + '" aria-label="' + x[1] + '"></button></div>';
@@ -1580,6 +1638,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     $('#main').innerHTML = S.view === 'home' ? vHome() : S.view === 'cat' ? vCat() : S.view === 'saved' ? vSaved() : S.view === 'quran' ? vQuran() : S.view === 'prayer' ? vPrayer() : S.view === 'rem' ? vRem() : S.view === 'cal' ? vCal() : vTasbih();
     clearInterval(S.timer);
     qrAfter();
+    if (S.view === 'rem' && isNative()) relCheck();
     if (S.view === 'prayer' || S.view === 'home') S.timer = setInterval(tick, 30000);
   }
 
@@ -1642,6 +1701,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     else if (a === 'wdnow') { pushWidget().then(function (ok) { toast(ok ? T('Widget updated', 'An sabunta widget') : T('Could not update the widget', 'Ba a iya sabunta widget ba')); }); }
     else if (a === 'rtoggle') { S.rem[v].on = !S.rem[v].on; b.setAttribute('aria-checked', String(S.rem[v].on)); remChanged(); }
     else if (a === 'rptoggle') { S.rem.prayers[v] = !S.rem.prayers[v]; b.setAttribute('aria-pressed', String(S.rem.prayers[v])); remChanged(); }
+    else if (a === 'relnotif' || a === 'relexact' || a === 'relbatt' || a === 'reltest') relAct(a);
     else if (a === 'tpick') { S.tas.i = Number(v); S.tas.count = 0; store.set('tas', S.tas); render(); }
     else if (a === 'ttarget') { S.tas.target = Number(v); S.tas.count = 0; store.set('tas', S.tas); render(); }
     else if (a === 'ttap') tapTasbih();
@@ -1674,7 +1734,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
   calInit(); applySize(); render();
   if (isNative() && remAny()) applyReminders(false);
   pushWidget();
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) pushWidget(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { pushWidget(); if (S.view === 'rem' && isNative()) relCheck(); } });
 })();
 </script>
 
