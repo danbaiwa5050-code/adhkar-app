@@ -359,7 +359,14 @@ jobs:
           cat > $pkg/ScreenAwakePlugin.java <<'EOF'
           package com.amadu.adhkar;
 
+          import android.content.Context;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.PowerManager;
+          import android.provider.Settings;
           import android.view.WindowManager;
+          import com.getcapacitor.JSObject;
           import com.getcapacitor.Plugin;
           import com.getcapacitor.PluginCall;
           import com.getcapacitor.PluginMethod;
@@ -388,34 +395,59 @@ jobs:
                   });
                   call.resolve();
               }
-          }
-          EOF
-          cat > $pkg/MainActivity.java <<'EOF'
-          package com.amadu.adhkar;
 
-          import android.os.Bundle;
-          import com.getcapacitor.BridgeActivity;
-
-          public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  registerPlugin(ScreenAwakePlugin.class);
-                  super.onCreate(savedInstanceState);
+              private void launch(Intent i) {
+                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  getContext().startActivity(i);
               }
-          }
-          EOF
-          ls -l $pkg
-      - name: App permissions and widget registration
-        run: |
-          f=android/app/src/main/AndroidManifest.xml
-          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n</manifest>#' $f
-          sed -i 's#</application>#        <receiver android:name="com.amadu.adhkar.AdhkarWidget" android:exported="true" android:label="Adhkar Prayer and Dua">\n            <intent-filter>\n                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n            </intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/adhkar_widget_info" />\n        </receiver>\n    </application>#' $f
-          grep -c AdhkarWidget $f
-          tail -16 $f
-      - name: App icon and splash screen
-        continue-on-error: true
-        run: |
-          set -e
-          R=android/app/src/main/res
-          T=$(mktemp -d)
-          echo 'iVBORw0KGgoAAAANSUhEUgAAAUQAAAFECAMAAABoNLf0AAAAwFBMVEXcs1jo02z25Kr77szgtlPgtlT/89P14q7126f+89Try3b14qvetFPqyXL/9NX/AADgw3t/f3//s7O/v3/nsDq/vz+5fzmtra3/fxWqVVW0gyK/jy3KlizMzDN/fwB//3//AP8AAAD25LD+9NbqyHDiuVjNqVjw0Xvesk7kvmHWtm7///7pxWzx1o21hiX//3/sx2vkyoz/f3/u2qf//7D//wDm46v/4sfpx2//qlXqyHH//uKqqlXtwlvQrmD1vnbd/KEfAAAAQHRSTlMaGevtWpkhWiBbaaHTsKIB9wIDBAQEBAMCA1mA/wUCAgEA/v7+/v7+/f7/Ac39/gIU/wL/AwELCZEDUP8D//8Jj078cwAADsxJREFUeNrtnYl64rgShW22kAAhCz09d2buosSEBOOxMbgbCAnv/1a3SjJm8yLCNIntUzMdwAF/8U8dlVSSS4aAnWwGEAAiIAIiDBABERABEQaIgAiIgAgDREAERECEASIgAiIgwgAREAEREGGACIiACANEQAREQIQBIiACIiDCABEQAREQYYAIiIAIiDBABERABEQYIAIiIAIiDBABERBhgAiIgAiIsBxADNypa3pe0zSbnmeupm4AiMcCXHX3D3ZX8y8N8utADPy5Hz41F4uryBYLMzzsL/0AENPMlT+b5tWsM7KswWDgOJWKQ4+WZY06s4Xpbb1t
+
+              private void openDetails() {
+                  try {
+                      Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                      i.setData(Uri.parse("package:" + getContext().getPackageName()));
+                      launch(i);
+                  } catch (Exception e) {
+                  }
+              }
+
+              @PluginMethod
+              public void batteryStatus(PluginCall call) {
+                  boolean ok = true;
+                  try {
+                      if (Build.VERSION.SDK_INT >= 23) {
+                          PowerManager pm = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+                          ok = pm.isIgnoringBatteryOptimizations(getContext().getPackageName());
+                      }
+                  } catch (Exception e) {
+                      ok = true;
+                  }
+                  JSObject o = new JSObject();
+                  o.put("unrestricted", ok);
+                  call.resolve(o);
+              }
+
+              @PluginMethod
+              public void openBatterySettings(PluginCall call) {
+                  try {
+                      Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                      i.setData(Uri.parse("package:" + getContext().getPackageName()));
+                      launch(i);
+                  } catch (Exception e) {
+                      try {
+                          launch(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                      } catch (Exception e2) {
+                          openDetails();
+                      }
+                  }
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void openNotificationSettings(PluginCall call) {
+                  try {
+                      Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                      i.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+                      launch(i);
+                  } catch (Exception e) {
+                      openDetails();
+             
