@@ -465,9 +465,27 @@ tail -16 $f
 ;;
 v2fonts)
 rm -rf tmpv2 www/fonts/v2
-mkdir -p tmpv2 www/fonts/v2
-gh release download fonts --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir tmpv2
-unzip -q -o tmpv2/*.zip -d tmpv2/x
+mkdir -p tmpv2/x www/fonts/v2
+tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName -q '.[].tagName' | grep -i -x 'fonts' | head -1 || true)
+if [ -z "$tag" ]; then echo "no release tagged fonts was found"; exit 1; fi
+echo "using release: $tag"
+gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir tmpv2
+for z in tmpv2/*.zip; do unzip -q -o "$z" -d tmpv2/x; done
+for round in 1 2 3; do
+  find tmpv2/x -type f \( -iname '*.zip' -o -iname '*.tar.bz2' -o -iname '*.tbz2' -o -iname '*.tar.gz' -o -iname '*.tgz' -o -iname '*.tar' -o -iname '*.bz2' \) | while IFS= read -r a; do
+    d=$(dirname "$a")
+    case "${a,,}" in
+      *.zip) unzip -q -o "$a" -d "$d" ;;
+      *.tar.bz2|*.tbz2) tar -xjf "$a" -C "$d" ;;
+      *.tar.gz|*.tgz) tar -xzf "$a" -C "$d" ;;
+      *.tar) tar -xf "$a" -C "$d" ;;
+      *.bz2) bunzip2 -kf "$a" ;;
+    esac
+    rm -f "$a"
+  done
+done
+echo "files after unpacking (first 8):"
+find tmpv2/x -type f | head -8
 n=0
 while IFS= read -r f; do
   num=$(basename "$f" | sed 's/\.[^.]*$//; s/[^0-9]//g')
