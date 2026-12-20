@@ -25,7 +25,7 @@ import re
 p = 'www/index.html'
 s = open(p, encoding='utf8').read()
 found = []
-for sid, fn in (('qd-src', 'qd.json'), ('qw-src', 'qw.json')):
+for sid, fn in (('qd-src', 'qd.json'), ('qw-src', 'qw.json'), ('qv-src', 'qv.json')):
     m = re.search(r'<script type="text/plain" id="%s">(.*?)</script>' % sid, s, re.S)
     if not m or len(m.group(1)) < 1000:
         raise SystemExit('data block %s not found, leaving page unchanged' % sid)
@@ -463,6 +463,28 @@ sed -i 's#</application>#        <receiver android:name="com.amadu.adhkar.Adhkar
 grep -c AdhkarWidget $f
 tail -16 $f
 ;;
+v2fonts)
+rm -rf tmpv2 www/fonts/v2
+mkdir -p tmpv2 www/fonts/v2
+gh release download fonts --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir tmpv2
+unzip -q -o tmpv2/*.zip -d tmpv2/x
+n=0
+while IFS= read -r f; do
+  num=$(basename "$f" | sed 's/\.[^.]*$//; s/[^0-9]//g')
+  [ -n "$num" ] || continue
+  num=$((10#$num))
+  cp "$f" "www/fonts/v2/p$num.woff2"
+  n=$((n+1))
+done < <(find tmpv2/x -type f -iname 'p[0-9]*.woff2')
+echo "page fonts found: $n"
+if [ "$(ls www/fonts/v2 | wc -l)" -lt 604 ]; then
+  rm -rf www/fonts/v2 tmpv2
+  echo "Not all 604 page fonts were found, so the V2 style stays off"
+  exit 1
+fi
+rm -rf tmpv2
+du -sh www/fonts/v2
+;;
 icon)
 set -e
 R=android/app/src/main/res
@@ -519,6 +541,7 @@ ls $R/mipmap-xxhdpi $R/drawable
 web)
   bash -e "$0" qfont || echo "Quran font step skipped"
   bash -e "$0" split || echo "Quran data split skipped"
+  bash -e "$0" v2fonts || echo "V2 page fonts skipped"
   ;;
 native)
   bash -e "$0" widget
