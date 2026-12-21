@@ -301,6 +301,17 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
 .qfoot .chip { min-height: 44px; flex: none; padding: 0 14px; }
 .qpn { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .95rem; }
 .mpage.fix { display: flex; flex-direction: column; padding: 0; border-radius: 6px; box-shadow: none; outline: none; line-height: 1; border-width: 1px; overflow: hidden; }
+.fl-n, .fl-p { animation-duration: .38s; animation-timing-function: cubic-bezier(.2,.7,.2,1); animation-fill-mode: both; backface-visibility: hidden; }
+.fl-n { transform-origin: 100% 50%; animation-name: qflN; } .fl-p { transform-origin: 0% 50%; animation-name: qflP; }
+@keyframes qflN { 0% { transform: perspective(1000px) rotateY(72deg); opacity: .15; box-shadow: -18px 0 30px rgba(0,0,0,.35); } 100% { transform: perspective(1000px) rotateY(0); opacity: 1; } }
+@keyframes qflP { 0% { transform: perspective(1000px) rotateY(-72deg); opacity: .15; box-shadow: 18px 0 30px rgba(0,0,0,.35); } 100% { transform: perspective(1000px) rotateY(0); opacity: 1; } }
+body.qrmode { overflow-x: hidden; }
+.sl-nl { animation: qslNL .2s ease-out; } .sl-pl { animation: qslPL .2s ease-out; } .sl-nr { animation: qslPL .2s ease-out; } .sl-pr { animation: qslNL .2s ease-out; }
+@keyframes qslNL { from { transform: translateX(34px); opacity: .35; } to { transform: none; opacity: 1; } }
+@keyframes qslPL { from { transform: translateX(-34px); opacity: .35; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fl-n, .fl-p, .sl-nl, .sl-pl, .sl-nr, .sl-pr { animation: none; } }
+.chip.savedlink[aria-pressed="true"] { color: #2b2100; font-weight: 600; }
+.sech { font-size: 1.05rem; margin: 18px 2px 2px; }
 .mhead { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 4px 12px 0; height: 26px; font-size: 14px; color: var(--qp-line); font-family: var(--font-ui); }
 .mhead span[lang] { font-family: var(--font-q); font-size: 17px; }
 .mlines { flex: 1; min-height: 0; padding: 0 8px; overflow: auto; --lh: 40px; --fs: 24px; }
@@ -321,7 +332,15 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
 .xa { justify-content: space-between; column-gap: .25em; }
 .xa.xc, .xbis { justify-content: center; column-gap: .3em; }
 .xbis { font-size: calc(var(--fs) * .95); }
-.xban { justify-content: center; height: calc(var(--lh) * .88); margin: calc(var(--lh) * .06) 0; background: var(--qp-soft); border: 2px solid var(--qp-line); border-radius: 12px; font-size: calc(var(--lh) * .5); }
+.xban { height: calc(var(--lh) * .9); margin: calc(var(--lh) * .05) 0; font-size: calc(var(--lh) * .5); }
+.xban, .sb2 { display: flex; align-items: center; justify-content: space-between; gap: .35em; padding: 0 .45em; box-sizing: border-box; color: var(--qp-ink); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Crect width='14' height='14' fill='%235b4216'/%3E%3Cpath d='M7 0L14 7L7 14L0 7Z' fill='none' stroke='%23c9a24a' stroke-width='1'/%3E%3Ccircle cx='7' cy='7' r='1.5' fill='%23e3c26f'/%3E%3C/svg%3E") #5b4216; border: 2px solid #c9a24a; box-shadow: inset 0 0 0 2px #3a2a0a, inset 0 0 0 3px #e3c26f; border-radius: 5px; }
+.xban .bt, .sb2 .bt { flex: 1; min-width: 0; text-align: center; background: var(--qp-bg); color: var(--qp-ink); border: 1.5px solid #e3c26f; border-radius: 999px; font-weight: 700; line-height: 1.55; padding: 0 .3em; box-shadow: 0 0 0 1.5px #3a2a0a; white-space: nowrap; }
+.xban .bc, .sb2 .bc { display: inline-flex; align-items: center; gap: .3em; flex: none; background: var(--qp-bg); color: var(--qp-ink); border: 1.5px solid #e3c26f; border-radius: 999px; padding: 0 .6em; font-size: .76em; line-height: 1.7; white-space: nowrap; box-shadow: 0 0 0 1.5px #3a2a0a; }
+.xban .bc i, .sb2 .bc i { font-style: normal; opacity: .85; }
+.xban .bc b, .sb2 .bc b { color: #9a6a0a; font-family: var(--font-ui); font-weight: 700; font-size: .95em; }
+.mpage.th-dark .xban .bc b, .mpage.th-dark .sb2 .bc b { color: #e3c26f; }
+.sb2 { margin: 10px 0 8px; padding: .25em .5em; font-size: 1.05em; line-height: 1.6; }
+.rd { color: #b3261e; } .mpage.th-dark .rd { color: #ff8a7a; }
 .xw { display: inline-block; }
 
 .qrmode #main { width: 100%; min-width: 0; max-width: 100%; }
@@ -620,7 +639,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     size: store.get('size', 1),
     favs: store.get('favs', []),
     tas: store.get('tas', { i: 0, target: 33, count: 0, rounds: 0 }),
-    pr: store.get('pr', { city: 'Kano', method: 'mwl', hanafi: false, lat: 12.0022, lng: 8.592 }),
+    pr: store.get('pr', { city: 'Jega', method: 'mwl', hanafi: false, lat: 12.2167, lng: 4.3833 }),
     today: store.get('today', null),
     rem: store.get('rem', null),
     cal: store.get('cal', { mode: 'g', adj: 0 }),
@@ -879,11 +898,10 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
   };
   function top() {
     var lg = [['en', 'English'], ['ha', 'Hausa'], ['both', 'Both']];
-    $('#top').innerHTML = '<div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="currentColor"/><rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)" fill="currentColor"/></svg><span class="bn"><b>Adhkar</b><small>English and Hausa</small></span></div>' +
-      '<div class="seg" role="group" aria-label="Meaning language">' + lg.map(function (l) { return '<button data-act="lang" data-v="' + l[0] + '" aria-pressed="' + (S.lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div>';
+    $('#top').innerHTML = '<div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" fill="currentColor"/><rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)" fill="currentColor"/></svg><span class="bn"><b>Adhkar</b><small>English and Hausa</small></span></div>' ;
   }
   function nav() {
-    var items = [['home', 'duas', T('Duas', "Addu'o'i")], ['prayer', 'prayer', T('Prayer', 'Sallah')], ['cal', 'cal', T('Calendar', 'Kalanda')], ['tasbih', 'tasbih', T('Tasbih', 'Tasbihi')], ['rem', 'rem', T('Alerts', 'Tunatarwa')], ['quran', 'quran', T('Quran', "Alƙur'ani")]];
+    var items = [['home', 'duas', T('Duas', "Addu'o'i")], ['quran', 'quran', T('Quran', "Alƙur'ani")], ['prayer', 'prayer', T('Prayer', 'Sallah')], ['cal', 'cal', T('Calendar', 'Kalanda')], ['tasbih', 'tasbih', T('Tasbih', 'Tasbihi')], ['rem', 'rem', T('Settings', 'Saiti')]];
     $('#nav').innerHTML = items.map(function (n) {
       var cur = (S.view === n[0]) || (n[0] === 'home' && (S.view === 'cat' || S.view === 'saved'));
       return '<button data-act="go" data-v="' + n[0] + '"' + (cur ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[n[1]] + '</svg>' + n[2] + '</button>';
@@ -1093,6 +1111,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     return String(s).replace(/[ً-ٰٟۖ-ۭـ࣓-ࣿ]/g, '').replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
   }
   function qn() { if (!QN) QN = qa().map(qNorm); return QN; }
+  function qBanHtml(s) { return '<span class="bc"><i>\u062A\u0631\u062A\u064A\u0628\u0647\u0627</i><b>' + s + '</b></span><span class="bt">\u0633\u0648\u0631\u0629 ' + QD.ar[s - 1] + '</span><span class="bc"><i>\u0622\u064A\u0627\u062A\u0647\u0627</i><b>' + QD.c[s - 1] + '</b></span>'; }
   function qArNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.charAt(+d); }); }
   function qSuraOf(i) { var lo = 1, hi = 114; while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (QCUM[mid - 1] <= i) lo = mid; else hi = mid - 1; } return lo; }
   var QWS = null;
@@ -1105,6 +1124,13 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     while (lo < hi) { mid = (lo + hi + 1) >> 1; if (QD.pg[mid - 1] <= i) lo = mid; else hi = mid - 1; } return lo;
   }
   function qJuzOfPage(p) { var i = qPageStart(p), n = 1; for (var j = 0; j < QD.jz.length; j++) if (QD.jz[j] <= i) n = j + 1; return n; }
+  var QHQ = [[1,1],[2,26],[2,44],[2,60],[2,75],[2,92],[2,106],[2,124],[2,142],[2,158],[2,177],[2,189],[2,203],[2,219],[2,233],[2,243],[2,253],[2,263],[2,272],[2,283],[3,15],[3,33],[3,52],[3,75],[3,93],[3,113],[3,133],[3,153],[3,171],[3,186],[4,1],[4,12],[4,24],[4,36],[4,58],[4,74],[4,88],[4,100],[4,114],[4,135],[4,148],[4,163],[5,1],[5,12],[5,27],[5,41],[5,51],[5,67],[5,82],[5,97],[5,109],[6,13],[6,36],[6,59],[6,74],[6,95],[6,111],[6,127],[6,141],[6,151],[7,1],[7,31],[7,47],[7,65],[7,88],[7,117],[7,142],[7,156],[7,171],[7,189],[8,1],[8,22],[8,41],[8,61],[9,1],[9,19],[9,34],[9,46],[9,60],[9,75],[9,93],[9,111],[9,122],[10,11],[10,26],[10,53],[10,71],[10,90],[11,6],[11,24],[11,41],[11,61],[11,84],[11,108],[12,7],[12,30],[12,53],[12,77],[12,101],[13,5],[13,19],[13,35],[14,10],[14,28],[15,1],[15,50],[16,1],[16,30],[16,51],[16,75],[16,90],[16,111],[17,1],[17,23],[17,50],[17,70],[17,99],[18,17],[18,32],[18,51],[18,75],[18,99],[19,22],[19,59],[20,1],[20,55],[20,83],[20,111],[21,1],[21,29],[21,51],[21,83],[22,1],[22,19],[22,38],[22,60],[23,1],[23,36],[23,75],[24,1],[24,21],[24,35],[24,53],[25,1],[25,21],[25,53],[26,1],[26,52],[26,111],[26,181],[27,1],[27,27],[27,56],[27,82],[28,12],[28,29],[28,51],[28,76],[29,1],[29,26],[29,46],[30,1],[30,31],[30,54],[31,22],[32,11],[33,1],[33,18],[33,31],[33,51],[33,60],[34,10],[34,24],[34,46],[35,15],[35,41],[36,28],[36,60],[37,22],[37,83],[37,145],[38,21],[38,52],[39,8],[39,32],[39,53],[40,1],[40,21],[40,41],[40,66],[41,9],[41,25],[41,47],[42,13],[42,27],[42,51],[43,24],[43,57],[44,17],[45,12],[46,1],[46,21],[47,10],[47,33],[48,18],[49,1],[49,14],[50,27],[51,31],[52,24],[53,26],[54,9],[55,1],[56,1],[56,75],[57,16],[58,1],[58,14],[59,11],[60,7],[62,1],[63,4],[65,1],[66,1],[67,1],[68,1],[69,1],[70,19],[72,1],[73,20],[75,1],[76,19],[78,1],[80,1],[82,1],[84,1],[87,1],[90,1],[94,1],[100,9]];
+  function qHizbAya(h) { void QD.jz; var q = QHQ[4 * (h - 1)]; return QCUM[q[0] - 1] + q[1] - 1; }
+  function qHizbOfPage(p) {
+    var i = qPageStart(p), n = 0, k;
+    for (k = 0; k < 240; k++) { if (QCUM[QHQ[k][0] - 1] + QHQ[k][1] - 1 <= i) n = k + 1; else break; }
+    return Math.max(1, Math.ceil(n / 4));
+  }
   var QSIZES = [22, 26, 31, 36];
   var QR = store.get('qr', null);
   if (!QR || typeof QR.p !== 'number') QR = { p: 1, bm: [], fs: 1 };
@@ -1119,7 +1145,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
   if (QR.v2 !== false) QR.v2 = true;
   var QUI = { idx: false, tab: 'surah', hl: -1, qs: '', nav: false, full: false };
   function qSave() { store.set('qr', QR); }
-  function qGoPage(p) { p = Math.max(1, Math.min(604, p | 0)); QR.p = p; QUI.idx = false; QUI.nav = false; QUI.hl = -1; qSave(); window.scrollTo(0, 0); render(); }
+  function qGoPage(p, dir) { p = Math.max(1, Math.min(604, p | 0)); if (dir) QUI.anim = dir; QR.p = p; QUI.idx = false; QUI.nav = false; QUI.hl = -1; qSave(); window.scrollTo(0, 0); render(); }
   function qGoAya(i) { QR.p = qPageOf(i); QUI.idx = false; QUI.nav = false; QUI.hl = i; qSave(); render(); }
   function qSuraName(s) { return S.lang === 'ha' || S.lang === 'en' || S.lang === 'both' ? QD.tn[s - 1] : QD.tn[s - 1]; }
   function qPageHtml(p) {
@@ -1129,7 +1155,7 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
       var a = i - QCUM[s - 1] + 1;
       if (a === 1) {
         if (open) { out += '</p>'; open = false; }
-        out += '<div class="sban"><span class="sban-n">' + qArNum(s) + '</span><span class="sban-a">\u0633\u0648\u0631\u0629 ' + QD.ar[s - 1] + '</span>' + (mu ? '' : '<span class="sban-m">' + T(QD.ty[s - 1] ? 'Medinan' : 'Meccan', QD.ty[s - 1] ? 'Madaniyya' : 'Makkiyya') + ' \u00B7 ' + QD.c[s - 1] + ' ' + T('verses', 'ayoyi') + '</span>') + '</div>';
+        if (mu) out += '<div class="sban sb2">' + qBanHtml(s) + '</div>'; else out += '<div class="sban"><span class="sban-n">' + qArNum(s) + '</span><span class="sban-a">\u0633\u0648\u0631\u0629 ' + QD.ar[s - 1] + '</span>' + (mu ? '' : '<span class="sban-m">' + T(QD.ty[s - 1] ? 'Medinan' : 'Meccan', QD.ty[s - 1] ? 'Madaniyya' : 'Makkiyya') + ' \u00B7 ' + QD.c[s - 1] + ' ' + T('verses', 'ayoyi') + '</span>') + '</div>';
         if (s !== 1 && s !== 9) out += '<p class="bism">' + esc(A[0]) + '</p>';
       }
       if (!open) { out += '<p class="mtext">'; open = true; }
@@ -1210,21 +1236,30 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
       for (var j = 1; j <= 30; j++) { var p = qPageOf(QD.jz[j - 1]); g += '<button class="qjz" data-act="qr-page" data-v="' + p + '"><b>' + j + '</b><small>' + T('p.', 'sh.') + ' ' + p + '</small></button>'; }
       return '<div class="qjzg">' + g + '</div>';
     }
+    if (t === 'hizb') {
+      var hg = '';
+      for (var h = 1; h <= 60; h++) { var hp = qPageOf(qHizbAya(h)); hg += '<button class="qjz" data-act="qr-page" data-v="' + hp + '"><b>' + h + '</b><small>' + T('p.', 'sh.') + ' ' + hp + '</small></button>'; }
+      return '<p class="note">' + T('Tap a Hizb to open the page where it starts. Each Hizb has four quarters.', 'Danna Hizbi don buɗe shafin da ya fara. Kowane Hizbi yana da kashi huɗu.') + '</p><div class="qjzg">' + hg + '</div>';
+    }
     if (t === 'page') return '<div class="field"><label for="qrp">' + T('Go to page (1–604)', 'Je shafi (1–604)') + '</label><input id="qrp" type="number" inputmode="numeric" min="1" max="604" value="' + QR.p + '"></div><button class="chip prim" data-act="qr-gop">' + T('Go to page', 'Je shafin') + '</button>';
     if (t === 'find') return '<label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="qrq" type="search" value="' + esc(QUI.qs) + '" placeholder="' + T('Search words or 2:255', 'Nemo kalma ko 2:255') + '" autocomplete="off" dir="auto" aria-label="' + T('Search the Quran', "Nemo a cikin Alƙur'ani") + '"></label><div id="qres" class="col">' + qVerseSearch(QUI.qs) + '</div>';
     var bm = QR.bm.slice().sort(function (a, b) { return a - b; });
     if (!bm.length) return '<div class="empty"><b>' + T('No bookmarks yet', 'Babu alamar shafi tukuna') + '</b>' + T('Tap the bookmark button on any page to keep your place.', 'Danna maɓallin alama a kowane shafi don ajiye wurinka.') + '</div>';
     return bm.map(function (p) { var s = qSuraOf(qPageStart(p)); return '<div class="qrow qbm"><button class="qbm-go" data-act="qr-page" data-v="' + p + '"><span class="qn">' + p + '</span><span class="qm"><b>' + T('Page', 'Shafi') + ' ' + p + '</b><small>' + esc(QD.tn[s - 1]) + ' · ' + T('Juz', "Juzu'i") + ' ' + qJuzOfPage(p) + '</small></span></button><button class="chip" data-act="qr-delbm" data-v="' + p + '" aria-label="' + T('Remove bookmark', 'Cire alama') + '">✕</button></div>'; }).join('');
   }
+  function qOptHtml() {
+    return '<button class="chip savedlink" data-act="qr-aw" aria-pressed="' + (QR.aw !== false) + '">' + T('Keep screen on while reading', 'Bar allo a kunne yayin karatu') + ': ' + (QR.aw !== false ? T('On', 'A kunne') : T('Off', 'A kashe')) + '</button>' +
+        '<button class="chip savedlink" data-act="qr-sw">' + T('Swipe to turn page', 'Zamewa don juya shafi') + ': ' + (QR.sw === 'l' ? T('Left = next', 'Hagu = gaba') : T('Right = next', 'Dama = gaba')) + '</button>' +
+        '<button class="chip savedlink" data-act="qr-ss">' + T('Page turn style', 'Salon juya shafi') + ': ' + (QR.ss === 'slide' ? T('Slide', 'Zamewa') : QR.ss === 'flip' ? T('Book flip', 'Juyawar littafi') : T('None', 'Babu')) + '</button>' +
+        '<button class="chip savedlink" data-act="qr-v2" aria-pressed="' + (QR.v2 !== false) + '">' + T('Mushaf font (V2)', 'Rubutun mushaf (V2)') + ': ' + (QR.v2 === false ? T('Off', 'A kashe') : QV2.fail ? T('Not installed', 'Ba a saka ba') : T('On', 'A kunne')) + '</button>';
+  }
   function qCredit() {
     return '<p class="note qcredit">' + T('Quran text: Uthmani text (version 1.1) from the ', "Rubutun Alƙur'ani: rubutun Usmani (juzu'i na 1.1) daga ") + '<a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Project (tanzil.net)</a>' + T('. Used unchanged under the Tanzil terms; the Bismillah is shown as a heading at the start of each surah, as on tanzil.net. Page breaks follow the Madani mushaf, but line breaks differ because lines here fit your screen.', '. An yi amfani da shi ba tare da canji ba bisa ka’idojin Tanzil; ana nuna Bismillah a matsayin kan sura, kamar a tanzil.net. Shafuka sun bi mushafin Madina, amma layuka sun bambanta saboda sun dace da allon wayarka.') + ' ' + T('The printed-page style uses the line layout of the Madani mushaf (1421H print) and the Hafs text and font of the King Fahd Glorious Quran Printing Complex, from the Quranic Universal Library (qul.tarteel.ai).', "Salon shafin mushafi yana amfani da tsarin layukan mushafin Madina (bugun 1421H) da rubutun Hafs da harafinsa na Hadadden Bugun Alƙur'ani na Sarki Fahad, daga Quranic Universal Library (qul.tarteel.ai).") + '</p>';
   }
   function vQuran() {
-    var tabs = [['surah', T('Surah', 'Sura')], ['juz', T('Juz', "Juzu'i")], ['page', T('Page', 'Shafi')], ['find', T('Search', 'Nema')], ['marks', T('Marks', 'Alamomi') + (QR.bm.length ? ' (' + QR.bm.length + ')' : '')]];
+    var tabs = [['surah', T('Surah', 'Sura')], ['juz', T('Juz', "Juzu'i")], ['hizb', T('Hizb', 'Hizbi')], ['page', T('Page', 'Shafi')], ['find', T('Search', 'Nema')], ['marks', T('Marks', 'Alamomi') + (QR.bm.length ? ' (' + QR.bm.length + ')' : '')]];
     if (QUI.idx) {
       return '<div class="qtop"><h2 class="pg">' + T('Quran', "Alƙur'ani") + '</h2><button class="chip prim" data-act="qr-idx">' + T('Back to reading', 'Koma karatu') + '</button></div>' +
-        '<button class="chip savedlink" data-act="qr-aw" aria-pressed="' + (QR.aw !== false) + '">' + T('Keep screen on while reading', 'Bar allo a kunne yayin karatu') + ': ' + (QR.aw !== false ? T('On', 'A kunne') : T('Off', 'A kashe')) + '</button>' +
-        '<button class="chip savedlink" data-act="qr-v2" aria-pressed="' + (QR.v2 !== false) + '">' + T('Mushaf font (V2)', 'Rubutun mushaf (V2)') + ': ' + (QR.v2 === false ? T('Off', 'A kashe') : QV2.fail ? T('Not installed', 'Ba a saka ba') : T('On', 'A kunne')) + '</button>' +
         '<div class="seg qtabs" role="group" aria-label="' + T('Find a place', 'Nemo wuri') + '">' + tabs.map(function (t) { return '<button data-act="qr-tab" data-v="' + t[0] + '" aria-pressed="' + (QUI.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div id="qbody" class="col">' + qIdxBody() + '</div>' + qCredit();
     }
@@ -1236,23 +1271,24 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
       '<button class="chip" data-act="qr-theme" aria-label="' + T('Page colour', 'Launin shafi') + '">' + (QR.th === 'dark' ? '\u2600' : '\u263E') + '</button>' +
       (mu ? '' : '<div class="seg size" role="group" aria-label="' + T('Text size', 'Girman rubutu') + '"><button data-act="' + (ex ? 'qr-zoom' : 'qr-size') + '" data-v="-1" aria-label="' + T('Smaller text', 'Ƙaramin rubutu') + '">A\u2212</button><button data-act="' + (ex ? 'qr-zoom' : 'qr-size') + '" data-v="1" aria-label="' + T('Larger text', 'Babban rubutu') + '">A+</button></div>') + '</div>';
     var foot = '<div class="qfoot"><button class="chip" data-act="qr-next"' + (p >= 604 ? ' disabled' : '') + '>\u2190 ' + T('Next', 'Gaba') + '</button><span class="qpn">' + p + ' / 604</span><button class="chip" data-act="qr-prev"' + (p <= 1 ? ' disabled' : '') + '>' + T('Back', 'Baya') + ' \u2192</button></div>';
-    var head = '<div class="mhead"><span>' + T('Juz', "Juzu'i") + ' ' + qJuzOfPage(p) + '</span><span lang="ar">' + QD.ar[s - 1] + '</span></div>';
+    var head = '<div class="mhead"><span>' + T('Juz', "Juzu'i") + ' ' + qJuzOfPage(p) + ' \u00b7 ' + T('Hizb', 'Hizbi') + ' ' + qHizbOfPage(p) + '</span><span lang="ar">' + QD.ar[s - 1] + '</span></div>';
     if (ex) {
       var v2 = false;
-      if (qV2Want()) { v2 = !!QV2.ok[p]; qV2Load(p); qV2Load(p + 1); qV2Load(p - 1); }
-      return bar + '<article class="mpage fix ex' + (v2 ? ' v2' : '') + ' th-' + QR.th + '" ' + (v2 ? 'style="--v2f:QV2p' + p + '" ' : '') + 'lang="ar" dir="rtl" aria-label="' + T('Quran page', "Shafin Alƙur'ani") + ' ' + p + '">' + head + '<div class="mlines"><div class="mflow">' + qExactHtml(p, v2) + '</div></div></article>' + foot;
+      if (qV2Want()) { v2 = !!QV2.ok[p]; qV2Load(p); qV2Load(p + 1); qV2Load(p - 1); qV2Load(p + 2); qV2Load(p - 2); qV2Load(p + 3); }
+      return bar + '<article class="mpage fix ex' + qAnim() + (v2 ? ' v2' : '') + ' th-' + QR.th + '" ' + (v2 ? 'style="--v2f:QV2p' + p + '" ' : '') + 'lang="ar" dir="rtl" aria-label="' + T('Quran page', "Shafin Alƙur'ani") + ' ' + p + '">' + head + '<div class="mlines"><div class="mflow">' + qExactHtml(p, v2) + '</div></div></article>' + foot;
     }
-    if (mu) return bar + '<article class="mpage fix th-' + QR.th + '" lang="ar" dir="rtl" aria-label="' + T('Quran page', "Shafin Alƙur'ani") + ' ' + p + '">' + head + '<div class="mlines"><div class="mflow">' + qPageHtml(p) + '</div></div></article>' + foot;
-    return bar + '<div class="qinfo"><span>' + T('Page', 'Shafi') + ' ' + p + ' / 604</span><span>' + esc(QD.tn[s - 1]) + '</span><span>' + T('Juz', "Juzu'i") + ' ' + qJuzOfPage(p) + '</span></div>' +
+    if (mu) return bar + '<article class="mpage fix' + qAnim() + ' th-' + QR.th + '" lang="ar" dir="rtl" aria-label="' + T('Quran page', "Shafin Alƙur'ani") + ' ' + p + '">' + head + '<div class="mlines"><div class="mflow">' + qPageHtml(p) + '</div></div></article>' + foot;
+    return bar + '<div class="qinfo"><span>' + T('Page', 'Shafi') + ' ' + p + ' / 604</span><span>' + esc(QD.tn[s - 1]) + '</span><span>' + T('Juz', "Juzu'i") + ' ' + qJuzOfPage(p) + ' \u00b7 ' + T('Hizb', 'Hizbi') + ' ' + qHizbOfPage(p) + '</span></div>' +
       '<article class="mpage th-' + QR.th + '" lang="ar" dir="rtl" style="font-size:' + QSIZES[QR.fs] + 'px" aria-label="' + T('Quran page', "Shafin Alƙur'ani") + ' ' + p + '">' + qPageHtml(p) + '</article>' + foot + qCredit();
   }
   /* Mushaf font (QPC V2): one glyph font per page, loaded on demand from fonts/v2/pN.woff2.
      If the fonts are not installed, the page falls back to the standard Quran font. */
   var QV2 = { ok: {}, loading: {}, miss: {}, face: {}, fail: false, any: false };
+  function qAnim() { var a = QUI.anim; QUI.anim = ''; if (!a || QR.ss !== 'flip' && QR.ss !== 'slide') return ''; return QR.ss === 'slide' ? ' sl-' + a + (QR.sw === 'l' ? 'l' : 'r') : ' fl-' + a; }
   function qV2Want() { return QR.v2 !== false && !QV2.fail && typeof FontFace !== 'undefined'; }
   function qV2Trim() {
     Object.keys(QV2.ok).forEach(function (k) {
-      if (QV2.ok[k] && Math.abs(k - QR.p) > 4) { try { document.fonts.delete(QV2.face[k]); } catch (e) {} QV2.ok[k] = false; QV2.face[k] = null; }
+      if (QV2.ok[k] && Math.abs(k - QR.p) > 8) { try { document.fonts.delete(QV2.face[k]); } catch (e) {} QV2.ok[k] = false; QV2.face[k] = null; }
     });
   }
   function qV2Load(p) {
@@ -1269,8 +1305,8 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     var ws = qw(), a = QW.p[p - 1], b = QW.p[p], out = '', k, i, t, h, x, gl = v2 ? QV : null;
     for (k = a; k < b; k++) {
       t = QW.t.charAt(k);
-      if (t === 's') out += '<div class="xl xban"><span>\u0633\u0648\u0631\u0629 ' + QD.ar[QW.s[k] - 1] + '</span></div>';
-      else if (t === 'b') out += '<div class="xl xbis"><span class="xw">' + esc(ws[0] + ' ' + ws[1] + ' ' + ws[2] + ' ' + ws[3]) + '</span></div>';
+      if (t === 's') out += '<div class="xl xban">' + qBanHtml(QW.s[k]) + '</div>';
+      else if (t === 'b') out += '<div class="xl xbis"><span class="xw">' + esc(ws[0]) + ' <span class="rd">' + esc(ws[1]) + '</span> ' + esc(ws[2] + ' ' + ws[3]) + '</span></div>';
       else {
         h = '<div class="xl xa' + (QW.c.charAt(k) === '1' ? ' xc' : '') + '">';
         for (i = QW.f[k]; i <= QW.e[k]; i++) { x = gl ? gl[i - 1] : ws[i - 1]; h += '<span class="xw' + (!gl && /^[\u0660-\u0669]+$/.test(x) ? ' xe' : '') + '">' + esc(x) + '</span>'; }
@@ -1348,8 +1384,10 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     var el = document.querySelector('.v.hl'); if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center' }); } catch (e) { el.scrollIntoView(); } }
   }
   function qrAct(a, v) {
-    if (a === 'qr-next') qGoPage(QR.p + 1);
-    else if (a === 'qr-prev') qGoPage(QR.p - 1);
+    if (a === 'qr-next') qGoPage(QR.p + 1, 'n');
+    else if (a === 'qr-prev') qGoPage(QR.p - 1, 'p');
+    else if (a === 'qr-sw') { QR.sw = (QR.sw === 'l') ? 'r' : 'l'; qSave(); render(); }
+    else if (a === 'qr-ss') { QR.ss = (QR.ss === 'flip') ? 'slide' : (QR.ss === 'slide') ? 'none' : 'flip'; qSave(); render(); }
     else if (a === 'qr-v2') { QR.v2 = (QR.v2 === false); qSave(); render(); }
     else if (a === 'qr-aw') { QR.aw = (QR.aw === false); qSave(); QAW = null; render(); }
     else if (a === 'qr-idx') { QUI.idx = !QUI.idx; QUI.nav = false; QUI.full = false; window.scrollTo(0, 0); render(); }
@@ -1373,12 +1411,17 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     r.innerHTML = QUI.tab === 'find' ? qVerseSearch(val) : qIdxRows(val);
   }
   (function () {
-    var x0 = 0, y0 = 0, t0 = 0;
-    document.addEventListener('touchstart', function (e) { if (S.view !== 'quran' || QUI.idx || !e.touches[0] || (QR.m === 'exact' && QR.z > 0 && !QUI.full)) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+    var x0 = 0, y0 = 0, t0 = 0, busy = 0;
+    function blocked() { return S.view !== 'quran' || QUI.idx || (QR.m === 'exact' && QR.z > 0 && !QUI.full); }
+    document.addEventListener('touchstart', function (e) { if (blocked() || !e.touches[0] || e.touches.length > 1) { t0 = 0; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+    document.addEventListener('touchcancel', function () { t0 = 0; }, { passive: true });
     document.addEventListener('touchend', function (e) {
-      if (S.view !== 'quran' || QUI.idx || !e.changedTouches[0] || !t0 || (QR.m === 'exact' && QR.z > 0 && !QUI.full)) return;
+      if (!t0 || blocked() || !e.changedTouches[0]) { t0 = 0; return; }
       var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0, dt = Date.now() - t0; t0 = 0;
-      if (dt < 700 && Math.abs(dx) > 80 && Math.abs(dy) < 45) { if (dx > 0 && QR.p < 604) qGoPage(QR.p + 1); else if (dx < 0 && QR.p > 1) qGoPage(QR.p - 1); }
+      if (dt > 1000 || Math.abs(dx) < 40 || Math.abs(dx) < 1.4 * Math.abs(dy)) return;
+      var now = Date.now(); if (now - busy < 120) return; busy = now;
+      var next = (QR.sw === 'l') ? dx < 0 : dx > 0;
+      if (next && QR.p < 604) qGoPage(QR.p + 1, 'n'); else if (!next && QR.p > 1) qGoPage(QR.p - 1, 'p');
     }, { passive: true });
   })();
   var R = 2 * Math.PI * 88;
@@ -1655,7 +1698,11 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
   function vRem() {
     var r = S.rem, native = isNative();
     var rows = [['morning', T('Morning adhkar', 'Zikirin safiya')], ['evening', T('Evening adhkar', 'Zikirin maraice')], ['sleep', T('Before sleep', 'Kafin barci')]];
-    var out = '<div><h2 class="pg">' + T('Reminders', 'Tunatarwa') + '</h2><p class="sub">' + T('Get a notification at the time you choose.', 'Samu sanarwa a lokacin da ka zaɓa.') + '</p></div>';
+    var lgs = [['en', 'English'], ['ha', 'Hausa'], ['both', 'Both']];
+    var out = '<div><h2 class="pg">' + T('Settings', 'Saiti') + '</h2></div>' +
+      '<div class="rcard"><b>' + T('Meaning language', 'Harshen ma\'ana') + '</b><div class="seg" role="group" aria-label="Meaning language">' + lgs.map(function (l) { return '<button data-act="lang" data-v="' + l[0] + '" aria-pressed="' + (S.lang === l[0]) + '">' + l[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="rcard"><b>' + T('Quran reading', "Karatun Alƙur'ani") + '</b><div class="col">' + qOptHtml() + '</div></div>' +
+      '<h3 class="sech">' + T('Reminders', 'Tunatarwa') + '</h3><p class="sub">' + T('Get a notification at the time you choose.', 'Samu sanarwa a lokacin da ka zaɓa.') + '</p>';
     out += '<p class="note">' + (native ? T('Reminders ring even when the app is closed.', 'Tunatarwa na yin ƙara ko da manhajar a rufe take.') : T('This web preview only saves your choices. Install the Android app to get real notifications.', 'Wannan samfurin yanar gizo yana ajiye zaɓinka ne kawai. Ka sanya manhajar Android don samun sanarwa ta gaske.')) + '</p>';
     if (native) out += '<div class="rcard" id="relcard">' + relHtml() + '</div>';
     out += rows.map(function (x) {
@@ -1766,7 +1813,8 @@ h2.pg { font-size: 1.4rem; font-weight: 600; margin: 0; }
     store.set('pr', S.pr); render();
     afterPrayerChange();
   });
-  if (!S.pr || typeof S.pr.lat !== 'number') S.pr = { city: 'Kano', method: 'mwl', hanafi: false, lat: 12.0022, lng: 8.592 };
+  if (!S.pr || typeof S.pr.lat !== 'number') S.pr = { city: 'Jega', method: 'mwl', hanafi: false, lat: 12.2167, lng: 4.3833 };
+  try { if (!store.get('pr_def2', 0)) { store.set('pr_def2', 1); if (S.pr.city === 'Kano') { S.pr = { city: 'Jega', method: S.pr.method, hanafi: S.pr.hanafi, lat: 12.2167, lng: 4.3833 }; store.set('pr', S.pr); } } } catch (e) { }
   if (!S.tas || typeof S.tas.target !== 'number') S.tas = { i: 0, target: 33, count: 0, rounds: 0 };
   remNorm();
   calInit(); applySize(); render();
